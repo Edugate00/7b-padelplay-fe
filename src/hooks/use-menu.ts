@@ -24,9 +24,11 @@ const toOptionGroups = (raw: MenuOptionRaw[] = []): MenuoptionGroup[] => {
 
     // Satu opsi bisa muncul lebih dari sekali di response, hindari duplikat
     if (!group.options.some((o) => o.key === option.optionId)) {
+      const price = Number(option.unitPrice)
       group.options.push({
         key: option.optionId,
         label: option.optionDescription,
+        price: Number.isFinite(price) ? price : 0,
       })
     }
   }

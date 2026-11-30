@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { Separator } from '@/components/ui/separator'
 import { Card } from '@/components/ui/card'
 import {
   Sheet,
@@ -97,6 +96,8 @@ export function PosTerminal() {
   const [customizingProduct, setCustomizingProduct] =
     useState<Product | null>(null)
   const [isCustomizationOpen, setIsCustomizationOpen] = useState(false)
+  // Item cart yang sedang diedit (null = mode tambah item baru).
+  const [editingItem, setEditingItem] = useState<CartItem | null>(null)
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
   const [isSuccessOpen, setIsSuccessOpen] = useState(false)
   const [isHoldOpen, setIsHoldOpen] = useState(false)
@@ -129,8 +130,23 @@ export function PosTerminal() {
 
   // Handlers
   const handleOpenCustomization = (product: Product) => {
+    setEditingItem(null)
     setCustomizingProduct(product)
     setIsCustomizationOpen(true)
+  }
+
+  // Buka modal lagi dengan pilihan & qty tersimpan supaya item bisa diedit.
+  const handleEditCartItem = (item: CartItem) => {
+    const product = products.find((p) => p.id === item.productId)
+    if (!product) return
+    setEditingItem(item)
+    setCustomizingProduct(product)
+    setIsCustomizationOpen(true)
+  }
+
+  const handleCustomizationOpenChange = (open: boolean) => {
+    setIsCustomizationOpen(open)
+    if (!open) setEditingItem(null)
   }
 
   const optionKey = (o?: SelectedOption[]) =>
@@ -138,6 +154,13 @@ export function PosTerminal() {
 
   const handleAddToCart = (newItem: CartItem) => {
     setCartItems((prev) => {
+      // Mode edit: timpa item yang sedang diedit, jangan tambah baris baru.
+      if (editingItem) {
+        return prev.map((i) =>
+          i.id === editingItem.id ? { ...newItem, id: editingItem.id } : i,
+        )
+      }
+
       const existing = prev.find(
         (i) =>
           i.productId === newItem.productId &&
@@ -153,6 +176,7 @@ export function PosTerminal() {
       }
       return [...prev, newItem]
     })
+    setEditingItem(null)
     setIsCartOpen(true)
   }
 
@@ -343,10 +367,12 @@ export function PosTerminal() {
                           return (
                             <div
                               key={item.id}
-                              className="flex items-center justify-between gap-3 py-3 last:pb-0"
+                              onClick={() => handleEditCartItem(item)}
+                              title="Klik untuk edit item"
+                              className="group/item flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg cursor-pointer transition-colors hover:bg-card/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring last:pb-2"
                             >
                               <div className="min-w-0">
-                                <h5 className="font-bold text-sm text-foreground leading-tight">
+                                <h5 className="font-bold text-sm text-foreground leading-tight group-hover/item:text-primary transition-colors">
                                   {item.name}
                                 </h5>
                                 <p className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
@@ -365,8 +391,11 @@ export function PosTerminal() {
                                 )}
                               </div>
 
-                              {/* Stepper: minus at qty 1 removes the item */}
-                              <div className="flex items-center gap-2 shrink-0">
+                              {/* Stepper: klik tombol tidak ikut membuka modal edit */}
+                              <div
+                                className="flex items-center gap-2 shrink-0"
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateQty(item.id, -1)}
@@ -529,7 +558,7 @@ export function PosTerminal() {
                       Rp {tax.toLocaleString('en-US')}
                     </span>
                   </div> */}
-                  <Separator className="my-1.5" />
+                  {/* <Separator className="my-1.5" /> */}
                   <div className="flex items-baseline justify-between text-foreground font-bold">
                     <span className="text-sm">Total Bill</span>
                     <span className="text-xl tabular-nums">
@@ -672,9 +701,12 @@ export function PosTerminal() {
       {/* 3. SHADCN MODALS */}
       <CustomizationModal
         open={isCustomizationOpen}
-        onOpenChange={setIsCustomizationOpen}
+        onOpenChange={handleCustomizationOpenChange}
         product={customizingProduct}
         onAddToCart={handleAddToCart}
+        initialOptions={editingItem?.options}
+        initialQuantity={editingItem?.quantity}
+        isEditing={!!editingItem}
       />
 
       <CheckoutModal

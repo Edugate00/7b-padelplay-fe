@@ -10,22 +10,34 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import type { Product, CartItem } from '@/data/posData'
+import type { SelectedOption } from '@/types/menu'
 
 interface CustomizationModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   product: Product | null
   onAddToCart: (item: CartItem) => void
+  // Dipakai saat mengedit item yang sudah ada di cart.
+  initialOptions?: SelectedOption[]
+  initialQuantity?: number
+  isEditing?: boolean
 }
 
 // Grup dengan opsi lebih dari ini tampil sebagai dropdown (mis. Beans Type = 14 pilihan)
 const DROPDOWN_THRESHOLD = 5
+
+// Harga opsi hanya ditampilkan kalau > 0; kalau 0 tetap tampil seperti awal.
+const formatOptionPrice = (price?: number) =>
+  price && price > 0 ? `+ Rp ${price.toLocaleString('en-US')}` : null
 
 export function CustomizationModal({
   open,
   onOpenChange,
   product,
   onAddToCart,
+  initialOptions,
+  initialQuantity,
+  isEditing = false,
 }: CustomizationModalProps) {
   const groups = React.useMemo(
     () => product?.optionGroups ?? [],
@@ -36,13 +48,30 @@ export function CustomizationModal({
 
   React.useEffect(() => {
     if (open) {
-      setQuantity(1)
-      // Tidak ada opsi yang dipilih otomatis saat modal dibuka
-      setSelected({})
+      // Saat edit, isi ulang pilihan & qty dari item cart. Saat tambah baru, reset.
+      setQuantity(initialQuantity ?? 1)
+      setSelected(
+        (initialOptions ?? []).reduce<Record<string, string>>((acc, o) => {
+          acc[o.groupId] = o.optionId
+          return acc
+        }, {}),
+      )
     }
-  }, [open, product?.id])
+  }, [open, product?.id, initialOptions, initialQuantity])
 
   if (!product) return null
+
+  const selectedOptions = groups.flatMap((g) => {
+    const opt = g.options.find((o) => o.key === selected[g.groupId])
+    return opt ? [opt] : []
+  })
+
+  // Harga tambahan dari opsi yang dipilih, mis. opsi +5.000.
+  const optionsPrice = selectedOptions.reduce(
+    (sum, o) => sum + (o.price ?? 0),
+    0,
+  )
+  const unitPrice = product.price + optionsPrice
 
   const handleAdd = () => {
     const options = groups.flatMap((g) => {
@@ -54,6 +83,7 @@ export function CustomizationModal({
             groupLabel: g.groupLabel,
             optionId: opt.key,
             optionLabel: opt.label,
+            price: opt.price ?? 0,
           },
         ]
         : []
@@ -63,7 +93,8 @@ export function CustomizationModal({
       id: crypto.randomUUID(),
       productId: product.id,
       name: product.name,
-      price: product.price,
+      // Harga item sudah termasuk harga tambahan dari opsi terpilih.
+      price: unitPrice,
       quantity,
       options,
     })
@@ -109,30 +140,46 @@ export function CustomizationModal({
                   <option value="" disabled>
                     -- Pilih {g.groupLabel} --
                   </option>
-                  {g.options.map((o) => (
-                    <option key={o.key} value={o.key}>
-                      {o.label}
-                    </option>
-                  ))}
+                  {g.options.map((o) => {
+                    const priceLabel = formatOptionPrice(o.price)
+                    return (
+                      <option key={o.key} value={o.key}>
+                        {o.label}
+                        {priceLabel ? ` — ${priceLabel}` : ''}
+                      </option>
+                    )
+                  })}
                 </select>
               ) : (
                 <div className="flex flex-wrap gap-2">
-                  {g.options.map((o) => (
-                    <Button
-                      key={o.key}
-                      type="button"
-                      size="sm"
-                      variant={
-                        selected[g.groupId] === o.key ? 'default' : 'outline'
-                      }
-                      onClick={() =>
-                        setSelected((p) => ({ ...p, [g.groupId]: o.key }))
-                      }
-                      className="rounded-xl"
-                    >
-                      {o.label}
-                    </Button>
-                  ))}
+                  {g.options.map((o) => {
+                    const isSelected = selected[g.groupId] === o.key
+                    const priceLabel = formatOptionPrice(o.price)
+                    return (
+                      <Button
+                        key={o.key}
+                        type="button"
+                        size="sm"
+                        variant={isSelected ? 'default' : 'outline'}
+                        onClick={() =>
+                          setSelected((p) => ({ ...p, [g.groupId]: o.key }))
+                        }
+                        className="rounded-xl gap-2"
+                      >
+                        <span>{o.label}</span>
+                        {priceLabel && (
+                          <span
+                            className={`text-[11px] font-semibold tabular-nums ${isSelected
+                              ? 'text-primary-foreground/80'
+                              : 'text-muted-foreground'
+                              }`}
+                          >
+                            {priceLabel}
+                          </span>
+                        )}
+                      </Button>
+                    )
+                  })}
                 </div>
               )}
             </div>
@@ -165,12 +212,14 @@ export function CustomizationModal({
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="font-bold tabular-nums">
-              Rp {(product.price * quantity).toLocaleString('en-US')}
-            </span>
+            <div className="text-right leading-tight">
+              <span className="block font-bold tabular-nums">
+                Rp {(unitPrice * quantity).toLocaleString('en-US')}
+              </span>
+            </div>
             <Button type="button" onClick={handleAdd} className="gap-2">
               <ShoppingCart className="h-4 w-4" />
-              Add to Cart
+              {isEditing ? 'Update Cart' : 'Add to Cart'}
             </Button>
           </div>
         </div>

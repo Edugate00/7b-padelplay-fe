@@ -5,6 +5,7 @@ export interface MenuOptionRaw {
   optionGroupDescription: string
   unitOfMeasure: string
   quantity: string
+  unitPrice?: string
   optionDescription: string
   optionId: string
 }
@@ -31,6 +32,7 @@ export interface MenuResponse {
 export interface MenuOption {
   key: string
   label: string
+  price?: number
 }
 
 export interface MenuoptionGroup {
@@ -44,4 +46,6 @@ export interface SelectedOption {
   groupLabel: string
   optionId: string
   optionLabel: string
+  // Harga tambahan opsi (0 kalau tidak ada).
+  price?: number
 }

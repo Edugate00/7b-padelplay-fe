@@ -3,7 +3,7 @@ import { createMiddleware, createServerFn } from '@tanstack/react-start'
 import { getCookie, getRequest } from '@tanstack/react-start/server'
 
 const TOKEN_COOKIE = 'token'
-const DEFAULT_BACKEND_URL = 'http://localhost:8000'
+const DEFAULT_BACKEND_URL = 'http://localhost:8000/api'
 
 /** How long a validated session is reused on the client before re-checking. */
 const SESSION_TTL = 30_000
@@ -41,7 +41,7 @@ async function fetchSession(): Promise<AuthSession> {
     process.env.VITE_API_BASE_URL || DEFAULT_BACKEND_URL
   ).replace(/\/$/, '')
   const request = getRequest()
-  
+
   try {
     const response = await fetch(
       `${backendUrl}/auth/login/refresh-credentials`,

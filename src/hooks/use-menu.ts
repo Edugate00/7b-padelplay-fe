@@ -2,38 +2,11 @@ import * as React from 'react'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import type {
   MenuItemRaw,
+  MenuOptionGroupRaw,
+  MenuoptionGroup,
 } from '#/types/menu'
 import type { Product } from '@/data/posData'
 import { menuApi } from './api'
-
-// Ubah listOption.results (flat) menjadi grup unik per groupId
-// const toOptionGroups = (raw: MenuOptionRaw[] = []): MenuoptionGroup[] => {
-//   const groups = new Map<string, MenuoptionGroup>()
-
-//   for (const option of raw) {
-//     let group = groups.get(option.groupId)
-//     if (!group) {
-//       group = {
-//         groupId: option.groupId,
-//         groupLabel: option.optionGroupDescription,
-//         options: [],
-//       }
-//       groups.set(option.groupId, group)
-//     }
-
-//     // Satu opsi bisa muncul lebih dari sekali di response, hindari duplikat
-//     if (!group.options.some((o) => o.key === option.optionId)) {
-//       const price = Number(option.unitPrice)
-//       group.options.push({
-//         key: option.optionId,
-//         label: option.optionDescription,
-//         price: Number.isFinite(price) ? price : 0,
-//       })
-//     }
-//   }
-
-//   return Array.from(groups.values())
-// }
 
 // API bisa mengirim item yang sama lebih dari sekali (mis. satu baris per grup opsi).
 // Gabungkan berdasarkan materialName agar id produk unik dan opsinya tidak hilang.
@@ -44,7 +17,7 @@ const toProduct = (r: MenuItemRaw): Product => {
     .filter((category): category is string => Boolean(category))
 
   const primaryCategory =
-    r.materialGroup?.trim() || categories[0] || r.category.trim() || 'Uncategorized'
+    r.materialGroup.trim() || categories[0] || r.category.trim() || 'Uncategorized'
   const price = Number(r.price)
 
   return {
@@ -54,9 +27,17 @@ const toProduct = (r: MenuItemRaw): Product => {
     categories,
     price: Number.isFinite(price) ? price : 0,
     image: r.imgUrl || undefined,
-    // optionGroups: toOptionGroups(r.listOption?.results),
   }
 }
+
+const toOptionGroup = (group: MenuOptionGroupRaw): MenuoptionGroup => ({
+  groupId: group.groupId,
+  groupLabel: group.groupDesc,
+  options: group.options.map((option) => ({
+    ...option,
+    price: Number(option.price) || 0,
+  })),
+})
 
 /**
  * Data master (menu & kategori) dianggap selalu segar selama sesi aplikasi.
@@ -89,7 +70,7 @@ export function useMenu() {
   const { data, isPending } = useQuery(menuQuery)
 
   const products = React.useMemo(
-    () => (data ? (data).map(toProduct) : []),
+    () => (data ?? []).map(toProduct),
     [data],
   )
 
@@ -121,8 +102,13 @@ export function useMenuOptions(materialName?: string | null) {
     enabled: Boolean(materialName),
   })
 
+  const optionGroups = React.useMemo(
+    () => (data ?? []).map(toOptionGroup),
+    [data],
+  )
+
   return {
-    optionGroups: data ?? [],
+    optionGroups,
     isLoading: Boolean(materialName) && isPending,
     isError,
   }

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppPendingPaymentRouteImport } from './routes/_app/pending-payment'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTableOrdersRouteImport } from './routes/_app/table-orders'
 import { Route as AppTransactionHistoryRouteImport } from './routes/_app/transaction-history'
@@ -28,6 +29,11 @@ const LoginRoute = LoginRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPendingPaymentRoute = AppPendingPaymentRouteImport.update({
+  id: '/pending-payment',
+  path: '/pending-payment',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -49,12 +55,14 @@ const AppTransactionHistoryRoute = AppTransactionHistoryRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/pending-payment': typeof AppPendingPaymentRoute
   '/settings': typeof AppSettingsRoute
   '/table-orders': typeof AppTableOrdersRoute
   '/transaction-history': typeof AppTransactionHistoryRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/pending-payment': typeof AppPendingPaymentRoute
   '/settings': typeof AppSettingsRoute
   '/table-orders': typeof AppTableOrdersRoute
   '/transaction-history': typeof AppTransactionHistoryRoute
@@ -64,6 +72,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/pending-payment': typeof AppPendingPaymentRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/table-orders': typeof AppTableOrdersRoute
   '/_app/transaction-history': typeof AppTransactionHistoryRoute
@@ -72,13 +81,25 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/login' | '/settings' | '/table-orders' | '/transaction-history'
+    | '/'
+    | '/login'
+    | '/pending-payment'
+    | '/settings'
+    | '/table-orders'
+    | '/transaction-history'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/settings' | '/table-orders' | '/transaction-history' | '/'
+  to:
+    | '/login'
+    | '/pending-payment'
+    | '/settings'
+    | '/table-orders'
+    | '/transaction-history'
+    | '/'
   id:
     | '__root__'
     | '/_app'
     | '/login'
+    | '/_app/pending-payment'
     | '/_app/settings'
     | '/_app/table-orders'
     | '/_app/transaction-history'
@@ -113,6 +134,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/pending-payment': {
+      id: '/_app/pending-payment'
+      path: '/pending-payment'
+      fullPath: '/pending-payment'
+      preLoaderRoute: typeof AppPendingPaymentRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -138,6 +166,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppPendingPaymentRoute: typeof AppPendingPaymentRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTableOrdersRoute: typeof AppTableOrdersRoute
   AppTransactionHistoryRoute: typeof AppTransactionHistoryRoute
@@ -145,6 +174,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppPendingPaymentRoute: AppPendingPaymentRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTableOrdersRoute: AppTableOrdersRoute,
   AppTransactionHistoryRoute: AppTransactionHistoryRoute,

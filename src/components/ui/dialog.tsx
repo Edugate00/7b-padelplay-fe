@@ -6,12 +6,22 @@ interface DialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   children: React.ReactNode
+  /**
+   * Kalau false, klik backdrop dan tombol Escape tidak menutup dialog.
+   * Dialog hanya bisa ditutup lewat tombol di dalamnya (Cancel / X).
+   */
+  dismissible?: boolean
 }
 
-export function Dialog({ open, onOpenChange, children }: DialogProps) {
+export function Dialog({
+  open,
+  onOpenChange,
+  children,
+  dismissible = true,
+}: DialogProps) {
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && dismissible) {
         onOpenChange(false)
       }
     }
@@ -25,7 +35,7 @@ export function Dialog({ open, onOpenChange, children }: DialogProps) {
       document.body.style.overflow = 'unset'
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [open, onOpenChange])
+  }, [open, onOpenChange, dismissible])
 
   if (!open) return null
 
@@ -38,7 +48,7 @@ export function Dialog({ open, onOpenChange, children }: DialogProps) {
       {/* Backdrop (tanpa blur & animasi) */}
       <div
         className="fixed inset-0 bg-black/60"
-        onClick={() => onOpenChange(false)}
+        onClick={dismissible ? () => onOpenChange(false) : undefined}
       />
       {/* Modal Dialog Content Container */}
       <div className="relative z-50 w-full max-h-[90vh] flex flex-col items-center justify-center pointer-events-none">

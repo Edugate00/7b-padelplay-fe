@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button'
 import type { Product, CartItem } from '@/data/posData'
 import type { SelectedOption } from '@/types/menu'
+import { useMenuOptions } from '@/hooks/use-menu'
 
 interface CustomizationModalProps {
   open: boolean
@@ -21,6 +22,7 @@ interface CustomizationModalProps {
   initialOptions?: SelectedOption[]
   initialQuantity?: number
   isEditing?: boolean
+
 }
 
 // Grup dengan opsi lebih dari ini tampil sebagai dropdown (mis. Beans Type = 14 pilihan)
@@ -39,9 +41,17 @@ export function CustomizationModal({
   initialQuantity,
   isEditing = false,
 }: CustomizationModalProps) {
+  // Opsi sekarang diambil dari endpoint terpisah saat modal dibuka.
+  // `product.optionGroups` tetap dipakai sebagai fallback (mis. data lama).
+  const { optionGroups, isLoading: isLoadingOptions, isError } = useMenuOptions(
+    open ? product?.id : null,
+  )
   const groups = React.useMemo(
-    () => product?.optionGroups ?? [],
-    [product],
+    () =>
+      optionGroups.length > 0
+        ? optionGroups
+        : product?.optionGroups ?? [],
+    [optionGroups, product],
   )
   const [selected, setSelected] = React.useState<Record<string, string>>({})
   const [quantity, setQuantity] = React.useState(1)
@@ -93,8 +103,7 @@ export function CustomizationModal({
       id: crypto.randomUUID(),
       productId: product.id,
       name: product.name,
-      // Harga item sudah termasuk harga tambahan dari opsi terpilih.
-      price: unitPrice,
+      price: product.price,
       quantity,
       options,
     })
@@ -107,9 +116,14 @@ export function CustomizationModal({
         <DialogHeader className="bg-primary p-5 text-primary-foreground">
           <div className="flex items-center gap-3">
             <Coffee className="h-5 w-5" />
-            <DialogTitle className="text-lg font-bold">
-              {product.name}
-            </DialogTitle>
+            <div className="">
+              <DialogTitle className="text-lg font-bold">
+                {product.name}
+              </DialogTitle>
+              <div className="text-sm font-medium">
+                {product.id}
+              </div>
+            </div>
           </div>
           <DialogDescription className="sr-only">
             Pilih opsi untuk {product.name}
@@ -117,9 +131,21 @@ export function CustomizationModal({
         </DialogHeader>
 
         <div className="max-h-[60vh] space-y-5 overflow-y-auto p-5">
-          {groups.length === 0 && (
+          {isLoadingOptions && (
             <p className="text-center text-xs text-muted-foreground">
-              Tidak ada opsi untuk produk ini
+              Loading options...
+            </p>
+          )}
+
+          {!isLoadingOptions && isError && (
+            <p className="text-center text-xs text-destructive">
+              Failed to load options for this product
+            </p>
+          )}
+
+          {!isLoadingOptions && !isError && groups.length === 0 && (
+            <p className="text-center text-xs text-muted-foreground">
+              There are no options for this product
             </p>
           )}
 
@@ -217,7 +243,12 @@ export function CustomizationModal({
                 Rp {(unitPrice * quantity).toLocaleString('en-US')}
               </span>
             </div>
-            <Button type="button" onClick={handleAdd} className="gap-2">
+            <Button
+              type="button"
+              onClick={handleAdd}
+              disabled={isLoadingOptions}
+              className="gap-2"
+            >
               <ShoppingCart className="h-4 w-4" />
               {isEditing ? 'Update Cart' : 'Add to Cart'}
             </Button>

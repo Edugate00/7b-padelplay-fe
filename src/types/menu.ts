@@ -1,32 +1,53 @@
-export interface MenuOptionRaw {
-  materialName: string
+export interface MenuOptionGroupRaw {
   groupId: string
-  substitutionNumber: string
-  optionGroupDescription: string
-  unitOfMeasure: string
-  quantity: string
-  unitPrice?: string
-  optionDescription: string
-  optionId: string
+  groupDesc: string
+  options: MenuOption[]
+}
+
+export interface MenuOptionsData {
+  materialName: string
+  groups: MenuOptionGroupRaw[]
+}
+
+export interface MenuOptionsResponse {
+  success: boolean
+  message: string
+  data: MenuOptionsData
+}
+
+
+export interface ICategoryOData {
+  category: string
+  distChan?: string
 }
 
 export interface MenuItemRaw {
-  materialName: string
-  materialDesc: string
-  unit: string
-  unitDesc: string
-  unitPrice: string
+  distChan: string
   imgUrl: string
+  unitDesc: string
+  unit: string
+  materialCondition: string
+  materialGroup: string
+  materialDesc: string
+  materialName: string
   category: string
-  disc: string;
-  priceAfterDisc: string;
-  listOption?: { results: MenuOptionRaw[] }
+  price: string
+  waiterId?: string
+  listOption?: {
+    __deferred?: { uri: string }
+    results?: MenuOptionGroupRaw[]
+  }
+  listCategory?: {
+    results?: ICategoryOData[]
+  }
 }
 
 export interface MenuResponse {
   success: boolean
   message: string
-  data: { listMenu: MenuItemRaw[] }
+  data: {
+    listMenu: MenuItemRaw[]
+  }
 }
 
 export interface MenuOption {
@@ -46,6 +67,7 @@ export interface SelectedOption {
   groupLabel: string
   optionId: string
   optionLabel: string
-  // Harga tambahan opsi (0 kalau tidak ada).
   price?: number
 }
+
+

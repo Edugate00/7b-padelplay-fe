@@ -1,5 +1,6 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import type { ReactNode } from "react";
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -13,7 +14,6 @@ import {
 } from '@/components/ui/sheet'
 import { CustomizationModal } from '@/components/pos/CustomizationModal'
 import { CheckoutModal } from '@/components/pos/CheckoutModal'
-import { HoldOrderModal } from '@/components/pos/HoldOrderModal'
 import { SuccessModal } from '@/components/pos/SuccessModal'
 import {
   Search,
@@ -26,13 +26,23 @@ import {
   Coffee,
   ShoppingBasket,
   UserSearch,
-  // ChevronDown,
   Loader2,
+  CheckCircle2,
 } from 'lucide-react'
 import type { Product, CartItem } from '@/data/posData'
 import { SidebarInset, SidebarTrigger } from '#/components/ui/sidebar'
 import { useMenu } from '#/hooks/use-menu'
+import { useSalesTypes } from '#/hooks/use-sales-types'
+import { useTables } from '#/hooks/use-tables'
 import type { SelectedOption } from '#/types/menu';
+import type { TableInformation } from '@/types/table'
+import {
+  getHeldOrder,
+  nextHeldOrderNumber,
+  removeHeldOrder,
+  saveHeldOrder,
+} from '@/lib/held-orders'
+import type { HeldOrder } from '@/types/salesOrder'
 
 // Replace with API data once available
 // const SALESPERSONS = [
@@ -40,20 +50,10 @@ import type { SelectedOption } from '#/types/menu';
 //   { id: 'emp-2', name: 'Budi' },
 // ]
 
-const SALES_TYPES = [
-  'Dine In',
-  'Take Away',
-  'GoFood',
-  'GrabFood',
-  'ShopeeFood',
-  'Qpoon',
-  'TikTok Go',
-]
-
 // Shared styles for the order details form (theme tokens only)
 const fieldLabel = 'text-xs font-semibold text-muted-foreground'
 const fieldControl = 'h-10 rounded-xl bg-card border-border text-sm shadow-xs'
-// const nativeSelect = `${fieldControl} w-full appearance-none border px-3 pr-9 outline-none focus-visible:ring-2 focus-visible:ring-ring`
+const nativeSelect = `${fieldControl} w-full border px-3 outline-none focus-visible:ring-2 focus-visible:ring-ring`
 
 function Field({
   label,
@@ -72,15 +72,19 @@ function Field({
 
 export function PosTerminal() {
   const { products, categories, isLoading } = useMenu()
+  const { salesTypes } = useSalesTypes()
+  const { tables } = useTables()
+  const navigate = useNavigate()
+  const { resume, checkout } = useSearch({ from: '/_app/' })
 
   // Catalog filters & search
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
 
   // Order Details
-  const [tableNumber, setTableNumber] = useState('04')
+  const [tableNumber, setTableNumber] = useState('')
   const [customerName, setCustomerName] = useState('')
-  const [salesType, setSalesType] = useState<string>('Dine In')
+  const [salesType, setSalesType] = useState<string>('')
   // const [customerPhone, setCustomerPhone] = useState('')
   // const [salespersonId, setSalespersonId] = useState('')
   // const [voucherCode, setVoucherCode] = useState('')
@@ -91,6 +95,11 @@ export function PosTerminal() {
   // Cart Items
   const [cartItems, setCartItems] = useState<CartItem[]>([])
 
+  // Order pending yang sedang di-resume dari halaman Pending Payment.
+  const [resumedOrderId, setResumedOrderId] = useState<string | null>(null)
+  const [holdFeedback, setHoldFeedback] = useState<string | null>(null)
+  const resumeHandledRef = useRef<string | null>(null)
+
   // Modals / sheet state
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [customizingProduct, setCustomizingProduct] =
@@ -100,7 +109,6 @@ export function PosTerminal() {
   const [editingItem, setEditingItem] = useState<CartItem | null>(null)
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
   const [isSuccessOpen, setIsSuccessOpen] = useState(false)
-  const [isHoldOpen, setIsHoldOpen] = useState(false)
   const [lastPaymentInfo, setLastPaymentInfo] = useState<{
     method: string
     amountPaid: number
@@ -115,6 +123,53 @@ export function PosTerminal() {
   const totalQty = useMemo(() => {
     return cartItems.reduce((sum, item) => sum + item.quantity, 0)
   }, [cartItems])
+
+  // Resume order yang diklik dari halaman Pending Payment.
+  useEffect(() => {
+    if (!resume) {
+      resumeHandledRef.current = null
+      return
+    }
+    if (resumeHandledRef.current === resume) return
+
+    resumeHandledRef.current = resume
+    const order = getHeldOrder(resume)
+
+    if (!order) {
+      setHoldFeedback('Pending order was not found. It may have been removed.')
+      void navigate({ to: '/', search: {}, replace: true })
+      return
+    }
+
+    setCartItems(order.items)
+    setTableNumber(order.tableNumber)
+    setCustomerName(order.customerName)
+    setSalesType(order.salesType)
+    setResumedOrderId(order.id)
+    setHoldFeedback(`${order.orderNumber} resumed from Pending Payment.`)
+
+    setIsCartOpen(checkout !== 1)
+    if (checkout === 1) setIsCheckoutOpen(true)
+
+    // Bersihkan query supaya refresh tidak mengulang resume.
+    void navigate({ to: '/', search: {}, replace: true })
+  }, [resume, checkout, navigate])
+
+  // Feedback hold hilang otomatis.
+  useEffect(() => {
+    if (!holdFeedback) return
+    const timer = window.setTimeout(() => setHoldFeedback(null), 5000)
+    return () => window.clearTimeout(timer)
+  }, [holdFeedback])
+
+  // Default ke sales type pertama begitu master selesai dimuat.
+  useEffect(() => {
+    if (!salesType && salesTypes.length > 0) setSalesType(salesTypes[0].salesType)
+  }, [salesType, salesTypes])
+
+  const selectedSalesGroup = salesTypes.find(
+    (t) => t.salesType === salesType,
+  )?.salesGroup
 
   // Filtered Products
   const filteredProducts = useMemo(() => {
@@ -202,6 +257,8 @@ export function PosTerminal() {
       confirm('Are you sure you want to clear all items in this order?')
     ) {
       setCartItems([])
+      // Cart baru tidak lagi terhubung ke order pending yang tadi di-resume.
+      setResumedOrderId(null)
     }
   }
 
@@ -217,24 +274,69 @@ export function PosTerminal() {
     amountPaid: number
     change: number
   }) => {
+    // Order yang di-resume sudah dibayar, jadi hilangkan dari Pending Payment.
+    if (resumedOrderId) {
+      removeHeldOrder(resumedOrderId)
+      setResumedOrderId(null)
+    }
+
     setLastPaymentInfo(paymentInfo)
     setIsSuccessOpen(true)
   }
 
   const handleNewTransaction = () => {
     setCartItems([])
-    setTableNumber('01')
+    setTableNumber('')
     setCustomerName('')
-    setSalesType('Dine In')
+    setSalesType(salesTypes[0]?.salesType ?? '')
+    setResumedOrderId(null)
+    setHoldFeedback(null)
     // setCustomerPhone('')
     // setSalespersonId('')
     // setAppliedVoucher(null)
   }
 
-  const handleHoldOrder = (destination: string) => {
-    setIsHoldOpen(false)
-    alert(`Order saved to ${destination}.`)
-  }
+  const handleHoldOrder = useCallback(() => {
+    if (cartItems.length === 0) return
+
+    // Tanpa modal: label tujuan diambil dari data order yang sudah diisi.
+    const destination =
+      customerName.trim() ||
+      (selectedSalesGroup === 'DIN' && tableNumber
+        ? `Table ${tableNumber}`
+        : salesType)
+
+    const existing = resumedOrderId ? getHeldOrder(resumedOrderId) : null
+    const order: HeldOrder = {
+      id: existing?.id ?? crypto.randomUUID(),
+      orderNumber: existing?.orderNumber ?? nextHeldOrderNumber(),
+      status: 'HELD',
+      destination,
+      tableNumber,
+      customerName,
+      salesType,
+      items: cartItems,
+      subtotal,
+      total: subtotal,
+      heldAt: new Date().toISOString(),
+    }
+
+    saveHeldOrder(order)
+
+    setIsCartOpen(false)
+    setResumedOrderId(null)
+    setCartItems([])
+    setCustomerName('')
+    setHoldFeedback(`${order.orderNumber} saved to Pending Payment.`)
+  }, [
+    cartItems,
+    customerName,
+    resumedOrderId,
+    salesType,
+    selectedSalesGroup,
+    subtotal,
+    tableNumber,
+  ])
 
   // Keyboard shortcut listener
   useEffect(() => {
@@ -247,14 +349,14 @@ export function PosTerminal() {
         e.preventDefault()
         handleOpenCheckout()
       }
-      if (e.key === 'F4') {
+      if (e.key === 'F4' && cartItems.length > 0) {
         e.preventDefault()
-        setIsHoldOpen(true)
+        handleHoldOrder()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [cartItems.length, handleOpenCheckout])
+  }, [cartItems.length, handleHoldOrder, handleOpenCheckout])
 
   return (
     <SidebarInset
@@ -422,21 +524,22 @@ export function PosTerminal() {
 
                     {/* Order Details Form */}
                     <div className="space-y-3 border-t border-border pt-4">
-                      <Field label="Tipe Penjualan">
+                      <Field label="Sales type">
                         <div className="flex flex-wrap gap-1.5">
-                          {SALES_TYPES.map((t) => {
-                            const isSelected = salesType === t
+                          {salesTypes.map((t) => {
+                            const label = t.salesType
+                            const isSelected = salesType === label
                             return (
                               <Badge
-                                key={t}
+                                key={t.salesGroup}
                                 role="button"
                                 tabIndex={0}
                                 variant={isSelected ? 'default' : 'outline'}
-                                onClick={() => setSalesType(t)}
+                                onClick={() => setSalesType(label)}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter' || e.key === ' ') {
                                     e.preventDefault()
-                                    setSalesType(t)
+                                    setSalesType(label)
                                   }
                                 }}
                                 className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${isSelected
@@ -444,7 +547,7 @@ export function PosTerminal() {
                                   : 'bg-card text-foreground/80 border-border hover:bg-muted'
                                   }`}
                               >
-                                {t}
+                                {label}
                               </Badge>
                             )
                           })}
@@ -475,24 +578,40 @@ export function PosTerminal() {
                         </div>
                       </Field> */}
 
-                      {/* <Field label="Customer Phone Number">
+                      <Field label="Customer Phone Number">
                         <div className="relative">
                           <Input
                             type="tel"
                             inputMode="tel"
-                            value={customerPhone}
-                            onChange={(e) => setCustomerPhone(e.target.value)}
+                            // value={customerPhone}
+                            // onChange={(e) => setCustomerPhone(e.target.value)}
                             placeholder="0812xxxxxxxx"
                             className={`${fieldControl} pr-28`}
                           />
-                          <button
+                          {/* <button
                             type="button"
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase tracking-wide text-primary hover:underline cursor-pointer"
                           >
                             Register Member
-                          </button>
+                          </button> */}
                         </div>
-                      </Field> */}
+                      </Field>
+
+                      <Field label="Table">
+                        <select
+                          value={tableNumber}
+                          onChange={(e) => setTableNumber(e.target.value)}
+                          className={nativeSelect}
+                        >
+                          <option value="">Select table</option>
+                          {tables.map((table: TableInformation) => (
+                            <option key={table.tableCode} value={table.tableCode}>
+                              {table.tableInformation} ({table.tableCode})
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+
 
                       {/* <Field label="Scan / Input Aivola ID (Employee)">
                         <div className="flex gap-2">
@@ -515,29 +634,53 @@ export function PosTerminal() {
                         </div>
                       </Field> */}
 
-                      {/* <Field label="Kode Voucher">
+                      <Field label="Email">
                         <div className="flex gap-2">
                           <Input
-                            value={voucherCode}
-                            onChange={(e) => setVoucherCode(e.target.value)}
-                            placeholder="Enter voucher code"
+                            // value={voucherCode}
+                            // onChange={(e) => setVoucherCode(e.target.value)}
+                            placeholder="Enter Email"
                             className={`${fieldControl} flex-1 min-w-0`}
                           />
                           <Button
                             type="button"
                             variant="secondary"
-                            onClick={handleApplyVoucher}
+                            // onClick={handleApplyVoucher}
                             className="h-10 rounded-xl px-4 text-xs font-semibold"
                           >
                             Apply
                           </Button>
                         </div>
-                        {appliedVoucher && (
+                        {/* {appliedVoucher && (
                           <p className="text-[11px] font-medium text-primary">
                             Voucher {appliedVoucher} applied
                           </p>
-                        )}
-                      </Field> */}
+                        )} */}
+                      </Field>
+
+                      <Field label="Voucher">
+                        <div className="flex gap-2">
+                          <Input
+                            // value={voucherCode}
+                            // onChange={(e) => setVoucherCode(e.target.value)}
+                            placeholder="Enter Voucher"
+                            className={`${fieldControl} flex-1 min-w-0`}
+                          />
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            // onClick={handleApplyVoucher}
+                            className="h-10 rounded-xl px-4 text-xs font-semibold"
+                          >
+                            Apply
+                          </Button>
+                        </div>
+                        {/* {appliedVoucher && (
+                          <p className="text-[11px] font-medium text-primary">  
+                            Voucher {appliedVoucher} applied
+                          </p>
+                        )} */}
+                      </Field>
                     </div>
                   </>
                 )}
@@ -546,18 +689,18 @@ export function PosTerminal() {
               {/* Cart Footer */}
               <div className="p-4 bg-card border-t border-border space-y-3 shrink-0">
                 <div className="space-y-1.5 text-xs text-muted-foreground font-medium">
-                  {/* <div className="flex justify-between">
+                  <div className="flex justify-between">
                     <span>Subtotal</span>
                     <span className="tabular-nums text-foreground">
                       Rp {subtotal.toLocaleString('en-US')}
                     </span>
-                  </div> */}
-                  {/* <div className="flex justify-between">
+                  </div>
+                  <div className="flex justify-between">
                     <span>Restaurant Tax (10%)</span>
                     <span className="tabular-nums text-foreground">
-                      Rp {tax.toLocaleString('en-US')}
+                      {/* Rp {tax.toLocaleString('en-US')} */}
                     </span>
-                  </div> */}
+                  </div>
                   {/* <Separator className="my-1.5" /> */}
                   <div className="flex items-baseline justify-between text-foreground font-bold">
                     <span className="text-sm">Total Bill</span>
@@ -567,13 +710,21 @@ export function PosTerminal() {
                   </div>
                 </div>
 
+                {holdFeedback ? (
+                  <div className="flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/10 px-3 py-2 text-[11px] font-semibold leading-snug text-primary">
+                    <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
+                    <span>{holdFeedback}</span>
+                  </div>
+                ) : null}
+
                 {/* Action Buttons (Hold & Pay Now side by side) */}
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <Button
                     variant="outline"
                     size="sm"
+                    disabled={cartItems.length === 0}
                     className="h-12 text-xs font-semibold border-input hover:bg-muted gap-1 rounded-xl"
-                    onClick={() => setIsHoldOpen(true)}
+                    onClick={handleHoldOrder}
                   >
                     <PauseCircle className="w-4 h-4" />
                     <span>Hold (F4)</span>
@@ -729,12 +880,6 @@ export function PosTerminal() {
         paymentInfo={lastPaymentInfo}
         tableNumber={tableNumber}
         onNewTransaction={handleNewTransaction}
-      />
-
-      <HoldOrderModal
-        open={isHoldOpen}
-        onOpenChange={setIsHoldOpen}
-        onConfirm={handleHoldOrder}
       />
     </SidebarInset>
   )

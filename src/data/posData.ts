@@ -1,21 +1,17 @@
-import type { SelectedOption } from '#/types/menu';
+import type { MenuoptionGroup, SelectedOption } from '#/types/menu';
 
 export interface Product {
   id: string;
   name: string;
   category: string;
-  materialCode?: string;
-  // Harga final (sudah termasuk diskon) yang dipakai di seluruh UI.
-  // Nilainya diambil dari priceAfterDisc pada response API.
+  /** Semua kategori dari `listCategory` (satu menu bisa masuk beberapa kategori). */
+  categories?: string[];
   price: number;
-  // Harga sebelum diskon & persen diskon disimpan untuk kebutuhan lain,
-  // tapi belum ditampilkan di UI.
   originalPrice?: number;
-  discountPercent?: number;
   icon?: string;
   popular?: boolean;
   image?: string;
-  optionGroups?: import('#/types/menu').MenuoptionGroup[];
+  optionGroups?: MenuoptionGroup[];
 }
 
 export interface CartItem {

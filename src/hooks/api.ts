@@ -1,6 +1,8 @@
 import apiClient, { clearAuthToken } from "#/lib/axios";
 import type { LoginPayload, LoginResponse } from "#/types/auth";
-import type { MenuItemRaw, MenuResponse } from "#/types/menu";
+import type { MenuItemRaw, MenuoptionGroup, MenuOptionsResponse, MenuResponse } from "#/types/menu";
+import type { SalesType, SalesTypeResponse } from "#/types/salesType";
+import type { TableInformation, TableInformationResponse } from "#/types/table";
 
 
 export const authApi = {
@@ -27,9 +29,43 @@ export const authApi = {
   },
 };
 
+export const salesTypeApi = {
+  getSalesTypes: async (): Promise<SalesType[]> => {
+    const { data } = await apiClient.get<SalesTypeResponse>('/master/sales-type')
+    return data.data.salesTypes ?? []
+  },
+};
+
+export const tableApi = {
+  getTables: async (): Promise<TableInformation[]> => {
+    const { data } = await apiClient.get<TableInformationResponse>(
+      '/master/table-information',
+    )
+    return data.data.tables ?? []
+  },
+};
+
 export const menuApi = {
   getMenu: async (): Promise<MenuItemRaw[]> => {
     const { data } = await apiClient.get<MenuResponse>('/resto/menu')
     return data.data.listMenu ?? []
+  },
+
+  getMenuOptions: async (materialName: string): Promise<MenuoptionGroup[]> => {
+    const { data } = await apiClient.get<MenuOptionsResponse>('/resto/option', {
+      params: { materialName },
+    })
+    return (data.data?.groups ?? []).map((group) => ({
+      groupId: group.groupId,
+      groupLabel: group.groupDesc,
+      options: (group.options ?? []).map((option) => {
+        const price = Number(option.price)
+        return {
+          key: option.key,
+          label: option.label,
+          price: Number.isFinite(price) ? price : 0,
+        }
+      }),
+    }))
   },
 }

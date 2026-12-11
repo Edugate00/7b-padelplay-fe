@@ -68,7 +68,7 @@ export function CheckoutModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} dismissible={false}>
       <DialogContent className="max-w-xl p-0 overflow-hidden rounded-2xl border border-border">
         <DialogClose onClick={() => onOpenChange(false)} />
 

@@ -8,10 +8,12 @@ import { ProductCatalog } from '@/components/pos/ProductCatalog'
 import { SuccessModal } from '@/components/pos/SuccessModal'
 import type { Product, CartItem } from '@/data/posData'
 import { SidebarInset, SidebarTrigger } from '#/components/ui/sidebar'
+import { useCreateSalesOrder, getApiErrorMessage } from '#/hooks/use-create-sales-order'
 import { useMenu } from '#/hooks/use-menu'
 import { useSalesTypes } from '#/hooks/use-sales-types'
 import { useTables } from '#/hooks/use-tables'
 import type { SelectedOption } from '#/types/menu'
+import { toCreateSalesOrderBody } from '@/lib/sales-order'
 import {
   getHeldOrder,
   nextHeldOrderNumber,
@@ -30,7 +32,15 @@ export function PosTerminal() {
   // Order Details
   const [tableNumber, setTableNumber] = useState('')
   const [customerName, setCustomerName] = useState('')
+  const [customerPhone, setCustomerPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [salesType, setSalesType] = useState('')
+
+
+  const createOrder = useCreateSalesOrder()
+  const submittingRef = useRef(false)
+
+  const createdOrderRef = useRef<string | null>(null)
 
   // Cart Items
   const [cartItems, setCartItems] = useState<CartItem[]>([])
@@ -54,6 +64,10 @@ export function PosTerminal() {
     amountPaid: number
     change: number
   } | null>(null)
+
+  // Nomor dokumen penjualan yang dihasilkan saat checkout, tetap ditampilkan
+  // di popup sampai transaksi baru dimulai.
+  const [salesDocument, setSalesDocument] = useState<string | null>(null)
 
   const subtotal = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
@@ -187,17 +201,58 @@ export function PosTerminal() {
     }
   }
 
-  const handleOpenCheckout = useCallback(() => {
+  const handleOpenCheckout = useCallback(async () => {
+    if (submittingRef.current || cartItems.length === 0) return
+
+    if (!selectedSalesGroup) {
+      setHoldFeedback('Sales type belum dipilih.')
+      setIsCartOpen(true)
+      return
+    }
+
+    const body = toCreateSalesOrderBody({
+      tableNumber,
+      salesGroup: selectedSalesGroup,
+      customerName,
+      customerPhone,
+      email,
+      items: cartItems,
+    })
+    const signature = JSON.stringify(body)
+
+    if (createdOrderRef.current !== signature) {
+      submittingRef.current = true
+      setIsCartOpen(true)
+      try {
+        const result = await createOrder.mutateAsync(body)
+        setSalesDocument(result.salesDocument ?? null)
+        createdOrderRef.current = signature
+      } catch (error) {
+        alert(getApiErrorMessage(error))
+        submittingRef.current = false
+        return
+      } finally {
+        submittingRef.current = false
+      }
+    }
+
     setIsCartOpen(false)
     setIsCheckoutOpen(true)
-  }, [])
+  }, [
+    cartItems,
+    tableNumber,
+    selectedSalesGroup,
+    customerName,
+    customerPhone,
+    email,
+    createOrder.mutateAsync,
+  ])
 
   const handlePaymentSuccess = (paymentInfo: {
     method: string
     amountPaid: number
     change: number
   }) => {
-    // Order yang di-resume sudah dibayar, jadi hilangkan dari Pending Payment.
     if (resumedOrderId) {
       removeHeldOrder(resumedOrderId)
       setResumedOrderId(null)
@@ -205,15 +260,25 @@ export function PosTerminal() {
 
     setLastPaymentInfo(paymentInfo)
     setIsSuccessOpen(true)
+
+    createdOrderRef.current = null
+    createOrder.reset()
   }
 
   const handleNewTransaction = () => {
     setCartItems([])
     setTableNumber('')
     setCustomerName('')
+    setCustomerPhone('')
+    setEmail('')
     setSalesType(salesTypes[0]?.salesType ?? '')
     setResumedOrderId(null)
     setHoldFeedback(null)
+    setSalesDocument(null)
+
+
+    createdOrderRef.current = null
+    createOrder.reset()
   }
 
   const handleHoldOrder = useCallback(() => {
@@ -280,9 +345,8 @@ export function PosTerminal() {
 
   return (
     <SidebarInset
-      className={`min-w-0 h-full overflow-hidden transition-[margin] duration-300 ease-in-out ${
-        isCartOpen ? 'sm:mr-80 lg:mr-96' : 'mr-0'
-      }`}
+      className={`min-w-0 h-full overflow-hidden transition-[margin] duration-300 ease-in-out ${isCartOpen ? 'sm:mr-80 lg:mr-96' : 'mr-0'
+        }`}
     >
       {/* TOP STATUS BAR */}
       <header className="h-14 bg-card border-b border-border px-3 sm:px-6 flex items-center justify-between shrink-0 shadow-xs z-20 gap-2">
@@ -303,8 +367,13 @@ export function PosTerminal() {
             onSalesTypeChange={setSalesType}
             customerName={customerName}
             onCustomerNameChange={setCustomerName}
+            customerPhone={customerPhone}
+            onCustomerPhoneChange={setCustomerPhone}
+            email={email}
+            onEmailChange={setEmail}
             tableNumber={tableNumber}
             tables={tables}
+            isSubmitting={submittingRef.current}
             onTableNumberChange={setTableNumber}
             onClearCart={handleClearCart}
             onUpdateQty={handleUpdateQty}
@@ -341,6 +410,7 @@ export function PosTerminal() {
         total={subtotal}
         tableNumber={tableNumber}
         customerName={customerName}
+        salesDocument={salesDocument}
         onPaymentSuccess={handlePaymentSuccess}
       />
 

@@ -4,6 +4,7 @@ import type {
   MenuItemRaw,
   MenuOptionGroupRaw,
   MenuoptionGroup,
+  SelectedOption,
 } from '#/types/menu'
 import type { Product } from '@/data/posData'
 import { menuApi } from './api'
@@ -102,15 +103,35 @@ export function useMenuOptions(materialName?: string | null) {
     enabled: Boolean(materialName),
   })
 
-  const optionGroups = React.useMemo(
-    () => (data ?? []).map(toOptionGroup),
-    [data],
-  )
+  const { optionGroups, fixedOptions } = React.useMemo(() => {
+    const groups = (data ?? []).map(toOptionGroup)
+
+    const optionGroups = groups
+      .map((group) => ({
+        ...group,
+        options: group.options.filter((o) => o.key?.trim()),
+      }))
+      .filter((group) => group.options.length > 0)
+
+    const fixedOptions: SelectedOption[] = groups.flatMap((group) =>
+      group.options
+        .filter((o) => !o.key?.trim())
+        .map((o) => ({
+          groupId: group.groupId,
+          groupLabel: group.groupLabel,
+          optionId: group.groupId,
+          optionLabel: group.groupLabel,
+          price: o.price,
+        })),
+    )
+
+    return { optionGroups, fixedOptions }
+  }, [data])
 
   return {
     optionGroups,
+    fixedOptions,
     isLoading: Boolean(materialName) && isPending,
     isError,
   }
 }
-

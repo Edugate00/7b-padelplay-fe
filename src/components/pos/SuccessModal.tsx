@@ -25,6 +25,7 @@ interface SuccessModalProps {
   } | null
   tableNumber: string
   onNewTransaction: () => void
+  salesDocument?: string | null
 }
 
 export function SuccessModal({

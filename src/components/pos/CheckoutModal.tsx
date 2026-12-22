@@ -32,6 +32,7 @@ interface CheckoutModalProps {
   total: number
   tableNumber: string
   customerName: string
+  salesDocument?: string | null
   onPaymentSuccess: (paymentInfo: {
     method: string
     amountPaid: number
@@ -46,6 +47,7 @@ export function CheckoutModal({
   subtotal,
   total,
   customerName,
+  salesDocument,
   onPaymentSuccess,
 }: CheckoutModalProps) {
   // Cash disembunyikan sementara — hanya QRIS & EDC yang aktif
@@ -74,6 +76,14 @@ export function CheckoutModal({
 
         {/* Modal Header (Ditambah pr-14 agar tidak tertutup tombol close X) */}
         <DialogHeader className="bg-primary text-primary-foreground p-6 pr-14 border-b-0 space-y-0">
+          {salesDocument && (
+            <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+              <span>Sales Order</span>
+              <span className="rounded-md bg-primary/10 px-2 py-0.5 font-bold tabular-nums text-primary">
+                {salesDocument}
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-4">
             <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2">

@@ -60,6 +60,7 @@ export interface MenuoptionGroup {
   groupId: string
   groupLabel: string
   options: MenuOption[]
+  optionId?: string
 }
 
 export interface SelectedOption {

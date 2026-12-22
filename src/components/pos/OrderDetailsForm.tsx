@@ -26,6 +26,10 @@ interface OrderDetailsFormProps {
   onSalesTypeChange: (value: string) => void
   customerName: string
   onCustomerNameChange: (value: string) => void
+  customerPhone: string
+  onCustomerPhoneChange: (value: string) => void
+  email: string
+  onEmailChange: (value: string) => void
   tableNumber: string
   tables: TableInformation[]
   onTableNumberChange: (value: string) => void
@@ -37,6 +41,10 @@ export function OrderDetailsForm({
   onSalesTypeChange,
   customerName,
   onCustomerNameChange,
+  customerPhone,
+  onCustomerPhoneChange,
+  email,
+  onEmailChange,
   tableNumber,
   tables,
   onTableNumberChange,
@@ -61,11 +69,10 @@ export function OrderDetailsForm({
                     onSalesTypeChange(label)
                   }
                 }}
-                className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  isSelected
+                className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${isSelected
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-card text-foreground/80 border-border hover:bg-muted'
-                }`}
+                  }`}
               >
                 {label}
               </Badge>
@@ -89,6 +96,8 @@ export function OrderDetailsForm({
         <Input
           type="tel"
           inputMode="tel"
+          value={customerPhone}
+          onChange={(e) => onCustomerPhoneChange(e.target.value)}
           placeholder="0812xxxxxxxx"
           className={`${fieldControl} pr-28`}
         />
@@ -111,7 +120,12 @@ export function OrderDetailsForm({
 
       <Field label="Email">
         <div className="flex gap-2">
-          <Input placeholder="Enter Email" className={`${fieldControl} flex-1 min-w-0`} />
+          <Input
+            value={email}
+            onChange={(e) => onEmailChange(e.target.value)}
+            placeholder="Enter Email"
+            className={`${fieldControl} flex-1 min-w-0`}
+          />
           <Button
             type="button"
             variant="secondary"

@@ -16,3 +16,30 @@ export interface HeldOrder {
   note?: string
   heldAt: string
 }
+
+
+export interface CreateSalesOrderItem {
+  materialNo: string
+  quantity: number
+  options: { key: string }[]
+}
+
+export interface CreateSalesOrderBody {
+  tableNumber: string
+  salesType: string
+  customer: { name: string; phone: string; email: string }
+  items: CreateSalesOrderItem[] // pastikan ada []
+}
+
+
+
+export interface CreateSalesOrderResult {
+  salesDocument: string;
+}
+
+
+export interface CreateSalesOrderResponse {
+  success: boolean;
+  message: string;
+  data: CreateSalesOrderResult; // { salesDocument: string }
+}

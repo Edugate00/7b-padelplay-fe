@@ -15,7 +15,7 @@ export function PendingOrderCard({ order, onSelect }: PendingOrderCardProps) {
   const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0)
   const isDineIn =
     salesTypes.find((t) => t.salesType === order.salesType)?.salesGroup ===
-      'DIN' || order.salesType === 'Dine In'
+    'DIN' || order.salesType === 'Dine In'
   const locationLabel =
     isDineIn && order.tableNumber
       ? `Table ${order.tableNumber}`

@@ -35,6 +35,10 @@ interface CartSheetProps {
   onSalesTypeChange: (value: string) => void
   customerName: string
   onCustomerNameChange: (value: string) => void
+  customerPhone: string
+  onCustomerPhoneChange: (value: string) => void
+  email: string
+  onEmailChange: (value: string) => void
   tableNumber: string
   tables: TableInformation[]
   onTableNumberChange: (value: string) => void
@@ -43,6 +47,7 @@ interface CartSheetProps {
   onEditItem: (item: CartItem) => void
   onHoldOrder: () => void
   onCheckout: () => void
+  isSubmitting: boolean
 }
 
 export function CartSheet({
@@ -57,6 +62,10 @@ export function CartSheet({
   onSalesTypeChange,
   customerName,
   onCustomerNameChange,
+  customerPhone,
+  onCustomerPhoneChange,
+  email,
+  onEmailChange,
   tableNumber,
   tables,
   onTableNumberChange,
@@ -65,6 +74,7 @@ export function CartSheet({
   onEditItem,
   onHoldOrder,
   onCheckout,
+  isSubmitting,
 }: CartSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange} modal={false}>
@@ -117,9 +127,8 @@ export function CartSheet({
         </div>
 
         <div
-          className={`flex-1 overflow-y-auto p-4 min-h-0 ${
-            cartItems.length === 0 ? 'flex flex-col' : 'space-y-4'
-          }`}
+          className={`flex-1 overflow-y-auto p-4 min-h-0 ${cartItems.length === 0 ? 'flex flex-col' : 'space-y-4'
+            }`}
         >
           {cartItems.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground/70">
@@ -217,6 +226,10 @@ export function CartSheet({
                 onSalesTypeChange={onSalesTypeChange}
                 customerName={customerName}
                 onCustomerNameChange={onCustomerNameChange}
+                customerPhone={customerPhone}
+                onCustomerPhoneChange={onCustomerPhoneChange}
+                email={email}
+                onEmailChange={onEmailChange}
                 tableNumber={tableNumber}
                 tables={tables}
                 onTableNumberChange={onTableNumberChange}
@@ -265,12 +278,14 @@ export function CartSheet({
             </Button>
 
             <Button
-              disabled={cartItems.length === 0}
+              disabled={cartItems.length === 0 || isSubmitting}
               onClick={onCheckout}
               className="w-full bg-primary hover:bg-primary/80 text-primary-foreground font-bold h-12 rounded-xl shadow-md text-xs sm:text-sm flex items-center justify-center gap-1.5 px-2 transition-transform active:scale-[0.98]"
             >
               <CreditCard className="w-4 h-4 shrink-0" />
-              <span className="truncate">Pay Now (F8)</span>
+              <span className="truncate">
+                {isSubmitting ? 'Creating order...' : 'Pay Now (F8)'}
+              </span>
             </Button>
           </div>
         </div>

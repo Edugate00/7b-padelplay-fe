@@ -1,4 +1,3 @@
-// lib/sales-order.ts
 import type { CartItem } from '@/data/posData'
 import type {
   CreateSalesOrderBody,
@@ -16,10 +15,8 @@ export function toCreateSalesOrderBody(input: {
   const items: CreateSalesOrderItem[] = input.items.map((i) => ({
     materialNo: i.productId,
     quantity: i.quantity,
-    options: (i.options ?? [])
-      .map((o) => o.optionId?.trim())
-      .filter((key): key is string => !!key)
-      .map((key) => ({ key })),
+    options: [...(i.fixedOptions ?? []), ...(i.options ?? [])]
+      .map((o) => ({ key: o.optionId })),
   }))
 
   return {

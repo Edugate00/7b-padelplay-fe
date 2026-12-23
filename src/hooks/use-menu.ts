@@ -75,7 +75,6 @@ export function useMenu() {
     [data],
   )
 
-  // Kategori diambil dari `listCategory` pada response menu (union semua item).
   const categories = React.useMemo(() => {
     const names = new Set<string>()
 
@@ -97,41 +96,44 @@ export function useMenu() {
   return { products, categories, isLoading: isPending }
 }
 
+
 export function useMenuOptions(materialName?: string | null) {
   const { data, isPending, isError } = useQuery({
     ...menuOptionsQuery(materialName ?? ''),
     enabled: Boolean(materialName),
   })
 
-  const { optionGroups, fixedOptions } = React.useMemo(() => {
-    const groups = (data ?? []).map(toOptionGroup)
-
-    const optionGroups = groups
-      .map((group) => ({
-        ...group,
-        options: group.options.filter((o) => o.key?.trim()),
-      }))
-      .filter((group) => group.options.length > 0)
-
-    const fixedOptions: SelectedOption[] = groups.flatMap((group) =>
-      group.options
-        .filter((o) => !o.key?.trim())
-        .map((o) => ({
-          groupId: group.groupId,
-          groupLabel: group.groupLabel,
-          optionId: group.groupId,
-          optionLabel: group.groupLabel,
-          price: o.price,
-        })),
-    )
-
-    return { optionGroups, fixedOptions }
-  }, [data])
+  const { optionGroups, fixedOptions } = React.useMemo(
+    () => splitOptionGroups(data ?? []),
+    [data],
+  )
 
   return {
     optionGroups,
     fixedOptions,
     isLoading: Boolean(materialName) && isPending,
     isError,
+  }
+}
+
+export function splitOptionGroups(data: MenuOptionGroupRaw[]) {
+  const groups = data.map(toOptionGroup)
+
+  return {
+    optionGroups: groups
+      .map((g) => ({ ...g, options: g.options.filter((o) => o.key?.trim()) }))
+      .filter((g) => g.options.length > 0),
+
+    fixedOptions: groups.flatMap((g): SelectedOption[] =>
+      g.options
+        .filter((o) => !o.key?.trim())
+        .map((o) => ({
+          groupId: g.groupId,
+          groupLabel: g.groupLabel,
+          optionId: g.groupId,
+          optionLabel: g.groupLabel,
+          price: o.price,
+        })),
+    ),
   }
 }

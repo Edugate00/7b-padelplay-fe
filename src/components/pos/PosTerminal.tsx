@@ -9,11 +9,12 @@ import { SuccessModal } from '@/components/pos/SuccessModal'
 import type { Product, CartItem } from '@/data/posData'
 import { SidebarInset, SidebarTrigger } from '#/components/ui/sidebar'
 import { useCreateSalesOrder, getApiErrorMessage } from '#/hooks/use-create-sales-order'
-import { useMenu } from '#/hooks/use-menu'
+import { menuOptionsQuery, splitOptionGroups, useMenu } from '#/hooks/use-menu'
 import { useSalesTypes } from '#/hooks/use-sales-types'
 import { useTables } from '#/hooks/use-tables'
 import type { SelectedOption } from '#/types/menu'
 import { toCreateSalesOrderBody } from '@/lib/sales-order'
+import { QueryClient, useQueryClient } from '@tanstack/react-query'
 import {
   getHeldOrder,
   nextHeldOrderNumber,
@@ -126,10 +127,35 @@ export function PosTerminal() {
     (t) => t.salesType === salesType,
   )?.salesGroup
 
-  const handleOpenCustomization = (product: Product) => {
+  const queryClient = useQueryClient()
+
+
+  const handleOpenCustomization = async (product: Product) => {
     setEditingItem(null)
-    setCustomizingProduct(product)
-    setIsCustomizationOpen(true)
+
+    try {
+      const data = await queryClient.fetchQuery(menuOptionsQuery(product.id))
+      const { optionGroups, fixedOptions } = splitOptionGroups(data)
+
+      if (optionGroups.length === 0) {
+        handleAddToCart({
+          id: crypto.randomUUID(),
+          productId: product.id,
+          name: product.name,
+          price: product.price,
+          quantity: 1,
+          options: [],
+          fixedOptions,
+        })
+        return
+      }
+
+      setCustomizingProduct(product)
+      setIsCustomizationOpen(true)
+    } catch {
+      setHoldFeedback(`Gagal memuat opsi ${product.name}. Coba lagi.`)
+      setIsCartOpen(true)
+    }
   }
 
   // Buka modal lagi dengan pilihan & qty tersimpan supaya item bisa diedit.

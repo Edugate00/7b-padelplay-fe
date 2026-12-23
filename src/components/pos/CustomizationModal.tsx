@@ -41,11 +41,12 @@ export function CustomizationModal({
   initialQuantity,
   isEditing = false,
 }: CustomizationModalProps) {
-  // Opsi sekarang diambil dari endpoint terpisah saat modal dibuka.
-  // `product.optionGroups` tetap dipakai sebagai fallback (mis. data lama).
-  const { optionGroups, isLoading: isLoadingOptions, isError } = useMenuOptions(
-    open ? product?.id : null,
-  )
+  const {
+    optionGroups,
+    fixedOptions,
+    isLoading: isLoadingOptions,
+    isError,
+  } = useMenuOptions(open ? product?.id : null)
   const groups = React.useMemo(
     () =>
       optionGroups.length > 0
@@ -106,6 +107,7 @@ export function CustomizationModal({
       price: product.price,
       quantity,
       options,
+      fixedOptions,
     })
     onOpenChange(false)
   }
@@ -143,11 +145,6 @@ export function CustomizationModal({
             </p>
           )}
 
-          {!isLoadingOptions && !isError && groups.length === 0 && (
-            <p className="text-center text-xs text-muted-foreground">
-              There are no options for this product
-            </p>
-          )}
 
           {groups.map((g) => (
             <div key={g.groupId} className="space-y-2">

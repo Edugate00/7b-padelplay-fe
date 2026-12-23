@@ -21,6 +21,7 @@ export interface CartItem {
   // Harga final per item (sudah termasuk diskon)
   price: number;
   quantity: number;
+  fixedOptions?: SelectedOption[]
   options?: SelectedOption[];
   notes?: string;
   size?: string;

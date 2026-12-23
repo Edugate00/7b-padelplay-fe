@@ -14,7 +14,7 @@ import { useSalesTypes } from '#/hooks/use-sales-types'
 import { useTables } from '#/hooks/use-tables'
 import type { SelectedOption } from '#/types/menu'
 import { toCreateSalesOrderBody } from '@/lib/sales-order'
-import { QueryClient, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   getHeldOrder,
   nextHeldOrderNumber,
@@ -225,6 +225,9 @@ export function PosTerminal() {
       // Cart baru tidak lagi terhubung ke order pending yang tadi di-resume.
       setResumedOrderId(null)
     }
+
+    setSalesDocument(null)
+    createdOrderRef.current = null
   }
 
   const handleOpenCheckout = useCallback(async () => {
@@ -251,11 +254,10 @@ export function PosTerminal() {
       setIsCartOpen(true)
       try {
         const result = await createOrder.mutateAsync(body)
-        setSalesDocument(result.salesDocument ?? null)
         createdOrderRef.current = signature
+        setSalesDocument(result.salesDocument)
       } catch (error) {
         alert(getApiErrorMessage(error))
-        submittingRef.current = false
         return
       } finally {
         submittingRef.current = false
@@ -273,7 +275,6 @@ export function PosTerminal() {
     email,
     createOrder.mutateAsync,
   ])
-
   const handlePaymentSuccess = (paymentInfo: {
     method: string
     amountPaid: number
@@ -399,7 +400,7 @@ export function PosTerminal() {
             onEmailChange={setEmail}
             tableNumber={tableNumber}
             tables={tables}
-            isSubmitting={submittingRef.current}
+            isSubmitting={createOrder.isPending}
             onTableNumberChange={setTableNumber}
             onClearCart={handleClearCart}
             onUpdateQty={handleUpdateQty}

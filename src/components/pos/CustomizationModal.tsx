@@ -122,9 +122,15 @@ export function CustomizationModal({
               <DialogTitle className="text-lg font-bold">
                 {product.name}
               </DialogTitle>
-              <div className="text-sm font-medium">
-                {product.id}
-              </div>
+              <input
+                type="text"
+                value={product.id}
+                readOnly
+                aria-label="Product ID"
+                onFocus={(e) => e.target.select()}
+                onClick={(e) => e.currentTarget.select()}
+                className="w-40 cursor-text select-text bg-transparent text-sm font-medium focus:outline-none"
+              />
             </div>
           </div>
           <DialogDescription className="sr-only">

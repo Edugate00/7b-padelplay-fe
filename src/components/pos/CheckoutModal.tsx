@@ -56,6 +56,7 @@ export function CheckoutModal({
   const [isProcessing, setIsProcessing] = React.useState(false)
   const [approvalCode, setApprovalCode] = React.useState('')
 
+
   const handlePay = () => {
     setIsProcessing(true)
     setTimeout(() => {
@@ -76,14 +77,7 @@ export function CheckoutModal({
 
         {/* Modal Header (Ditambah pr-14 agar tidak tertutup tombol close X) */}
         <DialogHeader className="bg-primary text-primary-foreground p-6 pr-14 border-b-0 space-y-0">
-          {salesDocument && (
-            <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-              <span>Sales Order</span>
-              <span className="rounded-md bg-primary/10 px-2 py-0.5 font-bold tabular-nums text-primary">
-                {salesDocument}
-              </span>
-            </div>
-          )}
+
           <div className="flex items-center justify-between gap-4">
             <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2">
@@ -91,9 +85,9 @@ export function CheckoutModal({
                   Confirm end payment
                 </DialogTitle>
               </div>
-              <DialogDescription className="text-primary-foreground/70 text-xs truncate">
+              {/* <DialogDescription className="text-primary-foreground/70 text-xs truncate">
                 {customerName ? `for ${customerName}` : ''}
-              </DialogDescription>
+              </DialogDescription> */}
             </div>
 
             {/* Total Highlight (Diberi jarak aman dan text sizing agar rapi) */}
@@ -203,15 +197,22 @@ export function CheckoutModal({
                       alt="QRIS Barcode"
                       className="w-44 h-44 object-contain"
                     />
-                    <span className="text-[10px] tabular-nums text-muted-foreground mt-2 font-semibold">
-                      NMID: ID1020089248291
-                    </span>
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/60 px-4 py-2 rounded-xl border border-border">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>Ask the customer to scan the QR code above</span>
-                  </div>
+                  {salesDocument && (
+                    <div className="space-y-1">
+                      <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                        Sales Order (Reference)
+                      </label>
+                      <input
+                        type="text"
+                        value={salesDocument}
+                        readOnly
+                        onFocus={(e) => e.target.select()}
+                        className="w-full bg-muted px-3.5 py-2.5 rounded-lg text-sm text-foreground/80 font-mono cursor-text border border-transparent focus:outline-none"
+                      />
+                    </div>
+                  )}
                 </Card>
               </TabsContent>
 

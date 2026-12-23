@@ -1,7 +1,7 @@
 import apiClient, { clearAuthToken } from "#/lib/axios";
 import type { LoginPayload, LoginResponse } from "#/types/auth";
-import type { MenuItemRaw, MenuOptionGroupRaw, MenuOptionsResponse, MenuResponse } from "#/types/menu";
-import type { CreateSalesOrderBody, CreateSalesOrderResult } from "#/types/salesOrder";
+import type { MenuItemRaw, MenuOptionGroupRaw, MenuOptionsResponse, MenuResponse, } from "#/types/menu";
+import type { CreateSalesOrderBody, CreateSalesOrderResult, CreateSalesOrderResponse } from "#/types/salesOrder";
 import type { SalesType, SalesTypeResponse } from "#/types/salesType";
 import type { TableInformation, TableInformationResponse } from "#/types/table";
 
@@ -51,11 +51,11 @@ export const salesOrderApi = {
   createSalesOrder: async (
     body: CreateSalesOrderBody,
   ): Promise<CreateSalesOrderResult> => {
-    const { data } = await apiClient.post<CreateSalesOrderResult>(
+    const { data } = await apiClient.post<CreateSalesOrderResponse>(
       "/sales-order/create-sales-order",
       body,
     );
-    return data;
+    return data.data
   },
 };
 

@@ -32,14 +32,12 @@ export interface CreateSalesOrderBody {
 }
 
 
-
 export interface CreateSalesOrderResult {
-  salesDocument: string;
+  salesDocument: string
 }
 
-
 export interface CreateSalesOrderResponse {
-  success: boolean;
-  message: string;
-  data: CreateSalesOrderResult; // { salesDocument: string }
+  success: boolean
+  message: string
+  data: CreateSalesOrderResult
 }

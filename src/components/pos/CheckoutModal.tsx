@@ -202,7 +202,7 @@ export function CheckoutModal({
                   {salesDocument && (
                     <div className="space-y-1">
                       <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Sales Order (Reference)
+                        Booking ID (Reference)
                       </label>
                       <input
                         type="text"

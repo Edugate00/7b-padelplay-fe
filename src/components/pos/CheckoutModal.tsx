@@ -4,7 +4,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog'
@@ -46,7 +45,6 @@ export function CheckoutModal({
   items,
   subtotal,
   total,
-  customerName,
   salesDocument,
   onPaymentSuccess,
 }: CheckoutModalProps) {

@@ -22,6 +22,8 @@ import {
   saveHeldOrder,
 } from '@/lib/held-orders'
 import type { HeldOrder } from '@/types/salesOrder'
+import { toast } from 'sonner'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../ui/alert-dialog'
 
 export function PosTerminal() {
   const { products, categories, isLoading } = useMenu()
@@ -36,6 +38,7 @@ export function PosTerminal() {
   const [customerPhone, setCustomerPhone] = useState('')
   const [email, setEmail] = useState('')
   const [salesType, setSalesType] = useState('')
+  const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false)
 
 
   const createOrder = useCreateSalesOrder()
@@ -77,7 +80,7 @@ export function PosTerminal() {
 
   const totalQty = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
-    [cartItems],
+    [cartItems], 1
   )
 
   // Resume order yang diklik dari halaman Pending Payment.
@@ -153,7 +156,7 @@ export function PosTerminal() {
       setCustomizingProduct(product)
       setIsCustomizationOpen(true)
     } catch {
-      setHoldFeedback(`Gagal memuat opsi ${product.name}. Coba lagi.`)
+      setHoldFeedback(`Failed to load options for ${product.name}. Please try again.`)
       setIsCartOpen(true)
     }
   }
@@ -216,25 +219,27 @@ export function PosTerminal() {
     )
   }
 
-  const handleClearCart = () => {
-    if (
-      cartItems.length > 0 &&
-      confirm('Are you sure you want to clear all items in this order?')
-    ) {
-      setCartItems([])
-      // Cart baru tidak lagi terhubung ke order pending yang tadi di-resume.
-      setResumedOrderId(null)
-    }
-
+  const clearCart = () => {
+    setCartItems([])
+    setResumedOrderId(null)
     setSalesDocument(null)
     createdOrderRef.current = null
+    setIsClearConfirmOpen(false)
   }
 
+
+  const handleClearCart = () => {
+    if (cartItems.length > 0) {
+      setIsClearConfirmOpen(true)
+      return
+    }
+    clearCart()
+  }
   const handleOpenCheckout = useCallback(async () => {
     if (submittingRef.current || cartItems.length === 0) return
 
     if (!selectedSalesGroup) {
-      setHoldFeedback('Sales type belum dipilih.')
+      setHoldFeedback('Please select a sales type.')
       setIsCartOpen(true)
       return
     }
@@ -257,7 +262,9 @@ export function PosTerminal() {
         createdOrderRef.current = signature
         setSalesDocument(result.salesDocument)
       } catch (error) {
-        alert(getApiErrorMessage(error))
+        toast.error('Failed to create order', {
+          description: getApiErrorMessage(error),
+        })
         return
       } finally {
         submittingRef.current = false
@@ -371,86 +378,102 @@ export function PosTerminal() {
   }, [cartItems.length, handleHoldOrder, handleOpenCheckout])
 
   return (
-    <SidebarInset
-      className={`min-w-0 h-full overflow-hidden transition-[margin] duration-300 ease-in-out ${isCartOpen ? 'sm:mr-80 lg:mr-96' : 'mr-0'
-        }`}
-    >
-      {/* TOP STATUS BAR */}
-      <header className="h-14 bg-card border-b border-border px-3 sm:px-6 flex items-center justify-between shrink-0 shadow-xs z-20 gap-2">
-        <div className="flex items-center gap-2">
-          <SidebarTrigger className="-ml-1" />
-        </div>
+    <>
+      <AlertDialog open={isClearConfirmOpen} onOpenChange={setIsClearConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear all items?</AlertDialogTitle>
+            <AlertDialogDescription>
+              All items in this order will be removed from the cart.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={clearCart}>Clear</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <SidebarInset
+        className={`min-w-0 h-full overflow-hidden transition-[margin] duration-300 ease-in-out ${isCartOpen ? 'sm:mr-80 lg:mr-96' : 'mr-0'
+          }`}
+      >
+        {/* TOP STATUS BAR */}
+        <header className="h-14 bg-card border-b border-border px-3 sm:px-6 flex items-center justify-between shrink-0 shadow-xs z-20 gap-2">
+          <div className="flex items-center gap-2">
+            <SidebarTrigger className="-ml-1" />
+          </div>
 
-        <div className="flex items-center gap-2 sm:gap-4 text-xs shrink-0">
-          <CartSheet
-            open={isCartOpen}
-            onOpenChange={setIsCartOpen}
-            cartItems={cartItems}
-            subtotal={subtotal}
-            totalQty={totalQty}
-            holdFeedback={holdFeedback}
-            salesType={salesType}
-            salesTypes={salesTypes}
-            onSalesTypeChange={setSalesType}
-            customerName={customerName}
-            onCustomerNameChange={setCustomerName}
-            customerPhone={customerPhone}
-            onCustomerPhoneChange={setCustomerPhone}
-            email={email}
-            onEmailChange={setEmail}
-            tableNumber={tableNumber}
-            tables={tables}
-            isSubmitting={createOrder.isPending}
-            onTableNumberChange={setTableNumber}
-            onClearCart={handleClearCart}
-            onUpdateQty={handleUpdateQty}
-            onEditItem={handleEditCartItem}
-            onHoldOrder={handleHoldOrder}
-            onCheckout={handleOpenCheckout}
-          />
-        </div>
-      </header>
+          <div className="flex items-center gap-2 sm:gap-4 text-xs shrink-0">
+            <CartSheet
+              open={isCartOpen}
+              onOpenChange={setIsCartOpen}
+              cartItems={cartItems}
+              subtotal={subtotal}
+              totalQty={totalQty}
+              holdFeedback={holdFeedback}
+              salesType={salesType}
+              salesTypes={salesTypes}
+              onSalesTypeChange={setSalesType}
+              customerName={customerName}
+              onCustomerNameChange={setCustomerName}
+              customerPhone={customerPhone}
+              onCustomerPhoneChange={setCustomerPhone}
+              email={email}
+              onEmailChange={setEmail}
+              tableNumber={tableNumber}
+              tables={tables}
+              isSubmitting={createOrder.isPending}
+              onTableNumberChange={setTableNumber}
+              onClearCart={handleClearCart}
+              onUpdateQty={handleUpdateQty}
+              onEditItem={handleEditCartItem}
+              onHoldOrder={handleHoldOrder}
+              onCheckout={handleOpenCheckout}
+            />
+          </div>
+        </header>
 
-      <ProductCatalog
-        products={products}
-        categories={categories}
-        isLoading={isLoading}
-        cartItems={cartItems}
-        onSelectProduct={handleOpenCustomization}
-      />
+        <ProductCatalog
+          products={products}
+          categories={categories}
+          isLoading={isLoading}
+          cartItems={cartItems}
+          onSelectProduct={handleOpenCustomization}
+        />
 
-      <CustomizationModal
-        open={isCustomizationOpen}
-        onOpenChange={handleCustomizationOpenChange}
-        product={customizingProduct}
-        onAddToCart={handleAddToCart}
-        initialOptions={editingItem?.options}
-        initialQuantity={editingItem?.quantity}
-        isEditing={!!editingItem}
-      />
+        <CustomizationModal
+          open={isCustomizationOpen}
+          onOpenChange={handleCustomizationOpenChange}
+          product={customizingProduct}
+          onAddToCart={handleAddToCart}
+          initialOptions={editingItem?.options}
+          initialQuantity={editingItem?.quantity}
+          isEditing={!!editingItem}
+        />
 
-      <CheckoutModal
-        open={isCheckoutOpen}
-        onOpenChange={setIsCheckoutOpen}
-        items={cartItems}
-        subtotal={subtotal}
-        total={subtotal}
-        tableNumber={tableNumber}
-        customerName={customerName}
-        salesDocument={salesDocument}
-        onPaymentSuccess={handlePaymentSuccess}
-      />
+        <CheckoutModal
+          open={isCheckoutOpen}
+          onOpenChange={setIsCheckoutOpen}
+          items={cartItems}
+          subtotal={subtotal}
+          total={subtotal}
+          tableNumber={tableNumber}
+          customerName={customerName}
+          salesDocument={salesDocument}
+          onPaymentSuccess={handlePaymentSuccess}
+        />
 
-      <SuccessModal
-        open={isSuccessOpen}
-        onOpenChange={setIsSuccessOpen}
-        items={cartItems}
-        subtotal={subtotal}
-        total={subtotal}
-        paymentInfo={lastPaymentInfo}
-        tableNumber={tableNumber}
-        onNewTransaction={handleNewTransaction}
-      />
-    </SidebarInset>
+        <SuccessModal
+          open={isSuccessOpen}
+          onOpenChange={setIsSuccessOpen}
+          items={cartItems}
+          subtotal={subtotal}
+          total={subtotal}
+          paymentInfo={lastPaymentInfo}
+          tableNumber={tableNumber}
+          onNewTransaction={handleNewTransaction}
+        />
+      </SidebarInset>
+    </>
   )
 }

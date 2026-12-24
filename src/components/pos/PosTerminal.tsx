@@ -80,7 +80,7 @@ export function PosTerminal() {
 
   const totalQty = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
-    [cartItems], 1
+    [cartItems],
   )
 
   // Resume order yang diklik dari halaman Pending Payment.

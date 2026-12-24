@@ -1,0 +1,30 @@
+services:
+  react-dev:
+    profiles: ["dev"]
+    build:
+      context: .
+      target: dev
+      args:
+        VITE_NODE_ENV: ${VITE_NODE_ENV_DEV}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL_DEV}`
+        VITE_IMAGE_BASE_URL: ${VITE_IMAGE_BASE_URL_DEV}
+    container_name: resto7b-fe-dev
+    image: resto7b/fe-dev:DEV
+    ports:
+      - "4012:4010"
+    restart: unless-stopped
+
+  react-prd:
+    profiles: ["prd"]
+    build:
+      context: .
+      target: prd
+      args:
+        VITE_NODE_ENV: ${VITE_NODE_ENV_PRD}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL_PRD}
+        VITE_IMAGE_BASE_URL: ${VITE_IMAGE_BASE_URL_PRD}
+    container_name: resto7b-fe-prd
+    image: resto7b/fe-prd:PRD
+    ports:
+      - "4010:4010"
+    restart: unless-stopped

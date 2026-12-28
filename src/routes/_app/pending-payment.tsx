@@ -53,6 +53,7 @@ function PendingPaymentPage() {
 
       return [
         order.orderNumber,
+        order.salesDocument,
         order.customerName,
         order.tableNumber,
         order.destination,
@@ -96,11 +97,6 @@ function PendingPaymentPage() {
       icon: Clock3,
     },
   ]
-
-  const handleResume = (order: HeldOrder) => {
-    setSelectedId(null)
-    void navigate({ to: '/', search: { resume: order.id } })
-  }
 
   const handlePay = (order: HeldOrder) => {
     setSelectedId(null)
@@ -256,7 +252,6 @@ function PendingPaymentPage() {
           onOpenChange={(open) => {
             if (!open) setSelectedId(null)
           }}
-          onResume={handleResume}
           onPay={handlePay}
           onDelete={handleDelete}
         />

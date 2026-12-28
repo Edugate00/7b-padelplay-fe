@@ -39,6 +39,14 @@ export function PendingOrderCard({ order, onSelect }: PendingOrderCardProps) {
             >
               Held
             </Badge>
+            {order.salesDocument ? (
+              <Badge
+                variant="secondary"
+                className="text-[10px] font-mono tabular-nums"
+              >
+                SO {order.salesDocument}
+              </Badge>
+            ) : null}
           </div>
           <p className="mt-1 truncate text-xs text-muted-foreground">
             {locationLabel} · {order.destination}

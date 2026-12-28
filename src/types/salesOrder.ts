@@ -5,10 +5,14 @@ export type HeldOrderStatus = 'HELD'
 export interface HeldOrder {
   id: string
   orderNumber: string
+  salesDocument?: string
+  orderSignature?: string
   status: HeldOrderStatus
   destination: string
   tableNumber: string
   customerName: string
+  customerPhone?: string
+  email?: string
   salesType: string
   items: CartItem[]
   subtotal: number

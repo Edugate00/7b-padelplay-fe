@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { PhoneInput } from '@/components/ui/phone-input'
 import type { SalesType } from '@/types/salesType'
 import type { TableInformation } from '@/types/table'
 
@@ -70,8 +71,8 @@ export function OrderDetailsForm({
                   }
                 }}
                 className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${isSelected
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-card text-foreground/80 border-border hover:bg-muted'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-card text-foreground/80 border-border hover:bg-muted'
                   }`}
               >
                 {label}
@@ -88,18 +89,16 @@ export function OrderDetailsForm({
             value={customerName}
             onChange={(e) => onCustomerNameChange(e.target.value)}
             className={`${fieldControl} pl-10`}
+            required
           />
         </div>
       </Field>
 
       <Field label="Customer Phone Number">
-        <Input
-          type="tel"
-          inputMode="tel"
+        <PhoneInput
           value={customerPhone}
-          onChange={(e) => onCustomerPhoneChange(e.target.value)}
-          placeholder="0812xxxxxxxx"
-          className={`${fieldControl} pr-28`}
+          onChange={onCustomerPhoneChange}
+          defaultCountry="ID"
         />
       </Field>
 

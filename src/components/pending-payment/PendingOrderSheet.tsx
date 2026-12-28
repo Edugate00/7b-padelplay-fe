@@ -1,4 +1,4 @@
-import { CreditCard, PlayCircle, Trash2 } from 'lucide-react'
+import { CreditCard, Trash2 } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,6 @@ interface PendingOrderSheetProps {
   order: HeldOrder
   open: boolean
   onOpenChange: (open: boolean) => void
-  onResume: (order: HeldOrder) => void
   onPay: (order: HeldOrder) => void
   onDelete: (order: HeldOrder) => void
 }
@@ -26,7 +25,6 @@ export function PendingOrderSheet({
   order,
   open,
   onOpenChange,
-  onResume,
   onPay,
   onDelete,
 }: PendingOrderSheetProps) {
@@ -57,6 +55,14 @@ export function PendingOrderSheet({
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
           <div className="space-y-1.5 rounded-xl border border-border bg-muted/40 p-3 text-xs">
+            {order.salesDocument ? (
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Sales Order</span>
+                <span className="text-right font-mono font-semibold tabular-nums text-foreground">
+                  {order.salesDocument}
+                </span>
+              </div>
+            ) : null}
             <div className="flex justify-between gap-3">
               <span className="text-muted-foreground">Customer</span>
               <span className="text-right font-semibold text-foreground">
@@ -134,32 +140,24 @@ export function PendingOrderSheet({
         </div>
 
         <div className="border-t border-border bg-card p-4">
-          <div className="grid grid-cols-[auto_1fr_1fr] gap-2">
+          <div className="flex items-center gap-2.5">
             <Button
               type="button"
               variant="destructive"
               size="icon"
+              className="h-12 w-12 shrink-0 rounded-xl"
               aria-label="Delete pending order"
               title="Delete pending order"
               onClick={() => onDelete(order)}
             >
-              <Trash2 />
+              <Trash2 className="size-4" />
             </Button>
             <Button
               type="button"
-              variant="outline"
-              className="gap-1.5"
-              onClick={() => onResume(order)}
-            >
-              <PlayCircle />
-              Lanjutkan
-            </Button>
-            <Button
-              type="button"
-              className="gap-1.5"
+              className="h-12 flex-1 gap-2 rounded-xl text-sm font-bold shadow-md"
               onClick={() => onPay(order)}
             >
-              <CreditCard />
+              <CreditCard className="size-4" />
               Pay
             </Button>
           </div>

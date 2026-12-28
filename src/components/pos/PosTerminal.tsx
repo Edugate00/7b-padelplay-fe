@@ -43,6 +43,9 @@ export function PosTerminal() {
 
   const createOrder = useCreateSalesOrder()
   const submittingRef = useRef(false)
+  const [submittingAction, setSubmittingAction] = useState<
+    'hold' | 'checkout' | null
+  >(null)
 
   const createdOrderRef = useRef<string | null>(null)
 
@@ -103,9 +106,15 @@ export function PosTerminal() {
     setCartItems(order.items)
     setTableNumber(order.tableNumber)
     setCustomerName(order.customerName)
+    setCustomerPhone(order.customerPhone ?? '')
+    setEmail(order.email ?? '')
     setSalesType(order.salesType)
+    setSalesDocument(order.salesDocument ?? null)
+    createdOrderRef.current = order.orderSignature ?? null
     setResumedOrderId(order.id)
-    setHoldFeedback(`${order.orderNumber} resumed from Pending Payment.`)
+    setHoldFeedback(
+      `${order.salesDocument ? `SO ${order.salesDocument}` : order.orderNumber} resumed from Pending Payment.`,
+    )
 
     setIsCartOpen(checkout !== 1)
     if (checkout === 1) setIsCheckoutOpen(true)
@@ -235,53 +244,67 @@ export function PosTerminal() {
     }
     clearCart()
   }
-  const handleOpenCheckout = useCallback(async () => {
-    if (submittingRef.current || cartItems.length === 0) return
+  const ensureSalesOrder = useCallback(
+    async (action: 'hold' | 'checkout') => {
+      if (submittingRef.current || cartItems.length === 0) return null
 
-    if (!selectedSalesGroup) {
-      setHoldFeedback('Please select a sales type.')
-      setIsCartOpen(true)
-      return
-    }
+      if (!selectedSalesGroup) {
+        setHoldFeedback('Please select a sales type.')
+        setIsCartOpen(true)
+        return null
+      }
 
-    const body = toCreateSalesOrderBody({
-      tableNumber,
-      salesGroup: selectedSalesGroup,
-      customerName,
-      customerPhone,
-      email,
-      items: cartItems,
-    })
-    const signature = JSON.stringify(body)
+      const body = toCreateSalesOrderBody({
+        tableNumber,
+        salesGroup: selectedSalesGroup,
+        customerName,
+        customerPhone,
+        email,
+        items: cartItems,
+      })
+      const signature = JSON.stringify(body)
 
-    if (createdOrderRef.current !== signature) {
+      if (createdOrderRef.current === signature && salesDocument) {
+        return { salesDocument, signature }
+      }
+
       submittingRef.current = true
+      setSubmittingAction(action)
       setIsCartOpen(true)
       try {
         const result = await createOrder.mutateAsync(body)
         createdOrderRef.current = signature
         setSalesDocument(result.salesDocument)
+        return { salesDocument: result.salesDocument, signature }
       } catch (error) {
         toast.error('Failed to create order', {
           description: getApiErrorMessage(error),
         })
-        return
+        return null
       } finally {
         submittingRef.current = false
+        setSubmittingAction(null)
       }
-    }
+    },
+    [
+      cartItems,
+      tableNumber,
+      selectedSalesGroup,
+      customerName,
+      customerPhone,
+      email,
+      salesDocument,
+      createOrder.mutateAsync,
+    ],
+  )
+
+  const handleOpenCheckout = useCallback(async () => {
+    const created = await ensureSalesOrder('checkout')
+    if (!created) return
 
     setIsCartOpen(false)
     setIsCheckoutOpen(true)
-  }, [
-    cartItems,
-    tableNumber,
-    selectedSalesGroup,
-    customerName,
-    customerPhone,
-    email,
-    createOrder.mutateAsync,
-  ])
+  }, [ensureSalesOrder])
   const handlePaymentSuccess = (paymentInfo: {
     method: string
     amountPaid: number
@@ -315,8 +338,11 @@ export function PosTerminal() {
     createOrder.reset()
   }
 
-  const handleHoldOrder = useCallback(() => {
-    if (cartItems.length === 0) return
+  const handleHoldOrder = useCallback(async () => {
+    if (submittingRef.current || cartItems.length === 0) return
+
+    const created = await ensureSalesOrder('hold')
+    if (!created) return
 
     // Tanpa modal: label tujuan diambil dari data order yang sudah diisi.
     const destination =
@@ -329,10 +355,14 @@ export function PosTerminal() {
     const order: HeldOrder = {
       id: existing?.id ?? crypto.randomUUID(),
       orderNumber: existing?.orderNumber ?? nextHeldOrderNumber(),
+      salesDocument: created.salesDocument,
+      orderSignature: created.signature,
       status: 'HELD',
       destination,
       tableNumber,
       customerName,
+      customerPhone,
+      email,
       salesType,
       items: cartItems,
       subtotal,
@@ -345,11 +375,24 @@ export function PosTerminal() {
     setIsCartOpen(false)
     setResumedOrderId(null)
     setCartItems([])
+    setTableNumber('')
     setCustomerName('')
-    setHoldFeedback(`${order.orderNumber} saved to Pending Payment.`)
+    setCustomerPhone('')
+    setEmail('')
+    setSalesDocument(null)
+    createdOrderRef.current = null
+    createOrder.reset()
+    setHoldFeedback(
+      `SO ${created.salesDocument} (${order.orderNumber}) saved to Pending Payment.`,
+    )
+    toast.success(`SO ${created.salesDocument} saved to Pending Payment`)
   }, [
     cartItems,
+    createOrder.reset,
     customerName,
+    customerPhone,
+    email,
+    ensureSalesOrder,
     resumedOrderId,
     salesType,
     selectedSalesGroup,
@@ -422,7 +465,8 @@ export function PosTerminal() {
               onEmailChange={setEmail}
               tableNumber={tableNumber}
               tables={tables}
-              isSubmitting={createOrder.isPending}
+              isSubmitting={submittingAction === 'checkout'}
+              isHolding={submittingAction === 'hold'}
               onTableNumberChange={setTableNumber}
               onClearCart={handleClearCart}
               onUpdateQty={handleUpdateQty}

@@ -48,6 +48,7 @@ interface CartSheetProps {
   onHoldOrder: () => void
   onCheckout: () => void
   isSubmitting: boolean
+  isHolding?: boolean
 }
 
 export function CartSheet({
@@ -75,6 +76,7 @@ export function CartSheet({
   onHoldOrder,
   onCheckout,
   isSubmitting,
+  isHolding = false,
 }: CartSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange} modal={false}>
@@ -269,16 +271,16 @@ export function CartSheet({
             <Button
               variant="outline"
               size="sm"
-              disabled={cartItems.length === 0}
+              disabled={cartItems.length === 0 || isSubmitting || isHolding}
               className="h-12 text-xs font-semibold border-input hover:bg-muted gap-1 rounded-xl"
               onClick={onHoldOrder}
             >
               <PauseCircle className="w-4 h-4" />
-              <span>Hold (F4)</span>
+              <span>{isHolding ? 'Saving...' : 'Hold (F4)'}</span>
             </Button>
 
             <Button
-              disabled={cartItems.length === 0 || isSubmitting}
+              disabled={cartItems.length === 0 || isSubmitting || isHolding}
               onClick={onCheckout}
               className="w-full bg-primary hover:bg-primary/80 text-primary-foreground font-bold h-12 rounded-xl shadow-md text-xs sm:text-sm flex items-center justify-center gap-1.5 px-2 transition-transform active:scale-[0.98]"
             >

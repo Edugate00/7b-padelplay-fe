@@ -1,3 +1,5 @@
+name: 7b-padelplay
+
 services:
   react-dev:
     profiles: ["dev"]
@@ -6,7 +8,7 @@ services:
       target: dev
       args:
         VITE_NODE_ENV: ${VITE_NODE_ENV_DEV}
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL_DEV}`
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL_DEV}
         VITE_IMAGE_BASE_URL: ${VITE_IMAGE_BASE_URL_DEV}
     container_name: resto7b-fe-dev
     image: resto7b/fe-dev:DEV

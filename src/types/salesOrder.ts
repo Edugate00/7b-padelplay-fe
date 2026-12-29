@@ -45,3 +45,20 @@ export interface CreateSalesOrderResponse {
   message: string
   data: CreateSalesOrderResult
 }
+
+export interface QrisCharge {
+  qr_string: string
+  gross_amount: string
+  expiry_time: string
+  actions?: { name: string; url: string }[]
+}
+
+export interface QrisChargeResponse {
+  success: boolean
+  data: QrisCharge
+}
+
+export interface QrisStatusResponse {
+  success: boolean
+  data: { transaction_status?: string }
+}

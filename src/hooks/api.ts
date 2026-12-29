@@ -1,7 +1,7 @@
 import apiClient, { clearAuthToken } from "#/lib/axios";
 import type { LoginPayload, LoginResponse } from "#/types/auth";
 import type { MenuItemRaw, MenuOptionGroupRaw, MenuOptionsResponse, MenuResponse, } from "#/types/menu";
-import type { CreateSalesOrderBody, CreateSalesOrderResult, CreateSalesOrderResponse } from "#/types/salesOrder";
+import type { CreateSalesOrderBody, CreateSalesOrderResult, CreateSalesOrderResponse, QrisCharge, QrisChargeResponse, QrisStatusResponse } from "#/types/salesOrder";
 import type { SalesType, SalesTypeResponse } from "#/types/salesType";
 import type { TableInformation, TableInformationResponse } from "#/types/table";
 
@@ -58,6 +58,23 @@ export const salesOrderApi = {
     return data.data
   },
 };
+
+
+export const paymentApi = {
+  createQris: async (salesDocument: string): Promise<QrisCharge> => {
+    const { data } = await apiClient.post<QrisChargeResponse>('/sales-order/midtrans', {
+      bookingID: salesDocument,
+    })
+    return data.data
+  },
+
+  getQrisStatus: async (salesDocument: string): Promise<string> => {
+    const { data } = await apiClient.get('/sales-order/midtrans/status', {
+      params: { bookingID: salesDocument },
+    })
+    return data.data[0]?.paymentStatus?.trim() === 'ZPD' ? 'settlement' : 'pending'
+  },
+}
 
 
 export const menuApi = {

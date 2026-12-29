@@ -21,6 +21,7 @@ import {
   ChevronUp,
   Sparkles,
 } from 'lucide-react'
+import { QrisPayment } from '@/components/pos/QrisPayment'
 import type { CartItem } from '@/data/posData'
 
 interface CheckoutModalProps {
@@ -54,17 +55,18 @@ export function CheckoutModal({
   const [isProcessing, setIsProcessing] = React.useState(false)
   const [approvalCode, setApprovalCode] = React.useState('')
 
+  const finishPayment = (method: string, amountPaid: number) => {
+    onPaymentSuccess({ method, amountPaid, change: 0 })
+    setApprovalCode('')
+    onOpenChange(false)
+  }
 
-  const handlePay = () => {
+  // EDC masih simulasi di FE, belum mengubah status SO di SAP
+  const handlePayEdc = () => {
     setIsProcessing(true)
     setTimeout(() => {
       setIsProcessing(false)
-      onPaymentSuccess({
-        method: paymentMethod.toUpperCase(),
-        amountPaid: total,
-        change: 0,
-      })
-      onOpenChange(false)
+      finishPayment('EDC', total)
     }, 500)
   }
 
@@ -73,23 +75,12 @@ export function CheckoutModal({
       <DialogContent className="max-w-xl p-0 overflow-hidden rounded-2xl border border-border">
         <DialogClose onClick={() => onOpenChange(false)} />
 
-        {/* Modal Header (Ditambah pr-14 agar tidak tertutup tombol close X) */}
         <DialogHeader className="bg-primary text-primary-foreground p-6 pr-14 border-b-0 space-y-0">
-
           <div className="flex items-center justify-between gap-4">
-            <div className="space-y-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <DialogTitle className="text-xl font-bold text-primary-foreground tracking-tight">
-                  Confirm end payment
-                </DialogTitle>
-              </div>
-              {/* <DialogDescription className="text-primary-foreground/70 text-xs truncate">
-                {customerName ? `for ${customerName}` : ''}
-              </DialogDescription> */}
-            </div>
-
-            {/* Total Highlight (Diberi jarak aman dan text sizing agar rapi) */}
-            <div className="text-right shrink-0 flex flex-col justify-center">
+            <DialogTitle className="text-xl font-bold text-primary-foreground tracking-tight">
+              Confirm end payment
+            </DialogTitle>
+            <div className="text-right shrink-0">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-primary-foreground/70 block mb-0.5">
                 Total Amount
               </span>
@@ -100,10 +91,8 @@ export function CheckoutModal({
           </div>
         </DialogHeader>
 
-        {/* Modal Body */}
         <div className="p-6 space-y-5 max-h-[68vh] overflow-y-auto">
-          {/* Collapsible Order Summary Bar */}
-          <div className="rounded-xl border border-border bg-muted/60 p-3.5 transition-all">
+          <div className="rounded-xl border border-border bg-muted/60 p-3.5">
             <button
               type="button"
               onClick={() => setShowItemsDetail(!showItemsDetail)}
@@ -111,12 +100,9 @@ export function CheckoutModal({
             >
               <div className="flex items-center gap-2">
                 <Receipt className="w-4 h-4 text-muted-foreground" />
-                <span>
-                  Order Details ({items.reduce((s, i) => s + i.quantity, 0)}{' '}
-                  Item)
-                </span>
+                <span>Order Details ({items.reduce((s, i) => s + i.quantity, 0)} Item)</span>
               </div>
-              <div className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground">
+              <div className="flex items-center gap-1.5 text-muted-foreground">
                 <span>{showItemsDetail ? 'Hide Details' : 'Show Details'}</span>
                 {showItemsDetail ? (
                   <ChevronUp className="w-3.5 h-3.5" />
@@ -129,10 +115,7 @@ export function CheckoutModal({
             {showItemsDetail && (
               <div className="mt-3 pt-3 border-t border-border space-y-2 text-xs">
                 {items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between"
-                  >
+                  <div key={item.id} className="flex items-center justify-between">
                     <div>
                       <span className="font-semibold text-foreground">
                         {item.quantity}x {item.name}
@@ -155,14 +138,13 @@ export function CheckoutModal({
                   </div>
                 ))}
                 <Separator className="my-2" />
-                <div className="flex justify-between text-muted-foreground text-[11px]">
-                  <span>Subtotal: Rp {subtotal.toLocaleString('en-US')}</span>
+                <div className="text-muted-foreground text-[11px]">
+                  Subtotal: Rp {subtotal.toLocaleString('en-US')}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Payment Method Selector via Shadcn Tabs */}
           <div className="space-y-3">
             <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">
               Select Payment Method
@@ -180,7 +162,6 @@ export function CheckoutModal({
                 </TabsTrigger>
               </TabsList>
 
-              {/* TAB 1: QRIS */}
               <TabsContent value="qris" className="pt-2">
                 <Card className="p-6 border-border flex flex-col items-center text-center space-y-4 bg-card shadow-xs">
                   <div className="flex items-center gap-2 px-3 py-1 bg-muted rounded-full text-foreground/80 text-xs font-semibold">
@@ -188,14 +169,12 @@ export function CheckoutModal({
                     <span>7B Coffee Dynamic QRIS</span>
                   </div>
 
-                  {/* QRIS Visual Card */}
-                  <div className="relative p-3 bg-card rounded-2xl border-2 border-primary shadow-md flex flex-col items-center">
-                    <img
-                      src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=00020101021226600016ID.CO.QRIS.WWW011893600998000008924021500000000000089240303UME51440014ID.GO.BNI.WWW02150000000000089240303UME520458125303360540735000.005802ID59147B COFFEE POS6007JAKARTA62070703A0163047D4C"
-                      alt="QRIS Barcode"
-                      className="w-44 h-44 object-contain"
+                  {open && (
+                    <QrisPayment
+                      salesDocument={salesDocument}
+                      onPaid={(amount) => finishPayment('QRIS', amount)}
                     />
-                  </div>
+                  )}
 
                   {salesDocument && (
                     <div className="space-y-1">
@@ -214,7 +193,6 @@ export function CheckoutModal({
                 </Card>
               </TabsContent>
 
-              {/* TAB 2: EDC DEBIT */}
               <TabsContent value="edc" className="space-y-4 pt-2">
                 <Card className="p-5 border-border space-y-4 bg-card shadow-xs">
                   <div className="space-y-2">
@@ -222,23 +200,21 @@ export function CheckoutModal({
                       Select EDC Terminal
                     </label>
                     <div className="grid grid-cols-3 gap-2">
-                      {['EDC BCA 01', 'EDC Mandiri 02', 'EDC BRI 01'].map(
-                        (edc, i) => (
-                          <Button
-                            key={edc}
-                            type="button"
-                            variant={i === 0 ? 'default' : 'outline'}
-                            size="sm"
-                            className={
-                              i === 0
-                                ? 'bg-primary text-primary-foreground'
-                                : 'border-border text-foreground/80'
-                            }
-                          >
-                            {edc}
-                          </Button>
-                        ),
-                      )}
+                      {['EDC BCA 01', 'EDC Mandiri 02', 'EDC BRI 01'].map((edc, i) => (
+                        <Button
+                          key={edc}
+                          type="button"
+                          variant={i === 0 ? 'default' : 'outline'}
+                          size="sm"
+                          className={
+                            i === 0
+                              ? 'bg-primary text-primary-foreground'
+                              : 'border-border text-foreground/80'
+                          }
+                        >
+                          {edc}
+                        </Button>
+                      ))}
                     </div>
                   </div>
 
@@ -260,7 +236,6 @@ export function CheckoutModal({
           </div>
         </div>
 
-        {/* Modal Footer Actions */}
         <DialogFooter className="flex items-center justify-between sm:justify-between px-6 py-4 bg-muted/60 border-t border-border">
           <Button
             type="button"
@@ -271,24 +246,26 @@ export function CheckoutModal({
             Cancel
           </Button>
 
-          <Button
-            type="button"
-            onClick={handlePay}
-            disabled={isProcessing}
-            className="h-11 px-7 rounded-xl bg-primary hover:bg-primary/80 text-primary-foreground font-bold text-sm shadow-md flex items-center gap-2"
-          >
-            {isProcessing ? (
-              <>
-                <span className="w-4 h-4 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin" />
-                <span>Processing...</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Complete Payment (F8)</span>
-              </>
-            )}
-          </Button>
+          {paymentMethod === 'edc' && (
+            <Button
+              type="button"
+              onClick={handlePayEdc}
+              disabled={isProcessing || !approvalCode.trim()}
+              className="h-11 px-7 rounded-xl bg-primary hover:bg-primary/80 text-primary-foreground font-bold text-sm shadow-md flex items-center gap-2"
+            >
+              {isProcessing ? (
+                <>
+                  <span className="w-4 h-4 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin" />
+                  <span>Processing...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Complete Payment</span>
+                </>
+              )}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

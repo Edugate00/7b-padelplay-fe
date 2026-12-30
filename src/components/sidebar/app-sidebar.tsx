@@ -36,11 +36,21 @@ const data = {
   ],
   navMain: [
     { title: 'Menu', to: '/', icon: UtensilsCrossedIcon },
-    { title: 'Open Bills', to: '/open-bills', icon: PlaneLandingIcon },
+    { title: 'Open Bills', to: '/hold-order', icon: PlaneLandingIcon },
     { title: 'Sold-out Items', to: '/sold-out-items', icon: ShoppingBagIcon },
     {
       title: 'Continue Payment',
       to: '/transaction-history',
+      icon: ReceiptIcon,
+    },
+    {
+      title: 'Order history',
+      to: '/Order-history',
+      icon: ReceiptIcon,
+    },
+    {
+      title: 'Analytics',
+      to: '/Analitic',
       icon: ReceiptIcon,
     },
     // { title: 'Product Catalog', to: '/product-catalog', icon: TagIcon },

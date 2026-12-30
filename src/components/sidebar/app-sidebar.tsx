@@ -19,7 +19,7 @@ import {
   SidebarRail,
   SidebarSeparator,
 } from '@/components/ui/sidebar'
-import { CoffeeIcon, PlaneLandingIcon, UtensilsCrossedIcon } from 'lucide-react'
+import { CoffeeIcon, PlaneLandingIcon, ReceiptIcon, ShoppingBagIcon, UtensilsCrossedIcon } from 'lucide-react'
 import { useHeldOrders } from '@/lib/held-orders'
 
 const data = {
@@ -35,14 +35,14 @@ const data = {
     },
   ],
   navMain: [
-    { title: 'Cashier Catalog', to: '/', icon: UtensilsCrossedIcon },
-    { title: 'Hold Orders', to: '/hold-order', icon: PlaneLandingIcon },
-    // { title: 'Table Orders', to: '/table-orders', icon: ShoppingBagIcon },
-    // {
-    //   title: 'Transaction History',
-    //   to: '/transaction-history',
-    //   icon: ReceiptIcon,
-    // },
+    { title: 'Menu', to: '/', icon: UtensilsCrossedIcon },
+    { title: 'Open Bills', to: '/open-bills', icon: PlaneLandingIcon },
+    { title: 'Sold-out Items', to: '/sold-out-items', icon: ShoppingBagIcon },
+    {
+      title: 'Continue Payment',
+      to: '/transaction-history',
+      icon: ReceiptIcon,
+    },
     // { title: 'Product Catalog', to: '/product-catalog', icon: TagIcon },
     // { title: 'Settings', to: '/settings', icon: SettingsIcon },
   ] as const,

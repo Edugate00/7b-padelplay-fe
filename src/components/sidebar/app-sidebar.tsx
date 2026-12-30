@@ -36,7 +36,7 @@ const data = {
   ],
   navMain: [
     { title: 'Cashier Catalog', to: '/', icon: UtensilsCrossedIcon },
-    { title: 'Pending Payment', to: '/pending-payment', icon: PlaneLandingIcon },
+    { title: 'Hold Orders', to: '/hold-order', icon: PlaneLandingIcon },
     // { title: 'Table Orders', to: '/table-orders', icon: ShoppingBagIcon },
     // {
     //   title: 'Transaction History',
@@ -79,7 +79,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <span>{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
-                {item.to === '/pending-payment' && pendingCount > 0 ? (
+                {item.to === '/hold-order' && pendingCount > 0 ? (
                   <SidebarMenuBadge>{pendingCount}</SidebarMenuBadge>
                 ) : null}
               </SidebarMenuItem>

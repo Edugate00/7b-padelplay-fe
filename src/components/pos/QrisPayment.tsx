@@ -45,7 +45,6 @@ export function QrisPayment({ salesDocument, onPaid }: QrisPaymentProps) {
     if (status === 'expire' || status === 'cancel' || status === 'deny') {
         return <p className="text-xs text-red-600">Payment {status}. QR can no longer be used.</p>
     }
-
     return (
         <div className="flex flex-col items-center gap-2">
             <div className="p-3 bg-white rounded-2xl border-2 border-primary">

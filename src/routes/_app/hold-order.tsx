@@ -19,12 +19,12 @@ import { formatDuration, formatRupiah } from '@/lib/format'
 import { removeHeldOrder, useHeldOrders } from '@/lib/held-orders'
 import type { HeldOrder } from '@/types/salesOrder'
 
-export const Route = createFileRoute('/_app/pending-payment')({
-  head: () => ({ meta: [{ title: 'Pending Payment · 7B Coffee POS' }] }),
-  component: PendingPaymentPage,
+export const Route = createFileRoute('/_app/hold-order')({
+  head: () => ({ meta: [{ title: 'Hold Orders · 7B Coffee POS' }] }),
+  component: HoldOrderPage,
 })
 
-function PendingPaymentPage() {
+function HoldOrderPage() {
   const orders = useHeldOrders()
   const navigate = useNavigate()
 
@@ -115,7 +115,7 @@ function PendingPaymentPage() {
 
   return (
     <PageShell
-      title="Pending Payment"
+      title="hold orders"
       description="Held orders waiting to be resumed or paid."
       actions={
         <Button
@@ -161,7 +161,7 @@ function PendingPaymentPage() {
             </span>
             <div>
               <p className="text-sm font-semibold text-foreground">
-                No pending payments
+                No Hold Orders
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Hold an order from the cashier and it will appear here.

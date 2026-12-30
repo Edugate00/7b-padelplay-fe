@@ -13,14 +13,12 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
   SidebarSeparator,
 } from '@/components/ui/sidebar'
 import { CoffeeIcon, PlaneLandingIcon, ReceiptIcon, ShoppingBagIcon, UtensilsCrossedIcon } from 'lucide-react'
-import { useHeldOrders } from '@/lib/held-orders'
 
 const data = {
   user: {
@@ -36,11 +34,11 @@ const data = {
   ],
   navMain: [
     { title: 'Menu', to: '/', icon: UtensilsCrossedIcon },
-    { title: 'Open Bills', to: '/hold-order', icon: PlaneLandingIcon },
+    { title: 'Open Bills', to: '/open-bills', icon: PlaneLandingIcon },
     { title: 'Sold-out Items', to: '/sold-out-items', icon: ShoppingBagIcon },
     {
       title: 'Continue Payment',
-      to: '/transaction-history',
+      to: '/continue-payment',
       icon: ReceiptIcon,
     },
     {
@@ -62,7 +60,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
-  const pendingCount = useHeldOrders().length
+  // const pendingCount = useHeldOrders().length
 
   return (
     <Sidebar collapsible="icon" {...props}>
@@ -89,9 +87,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <span>{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
-                {item.to === '/hold-order' && pendingCount > 0 ? (
+                {/* {item.to === '/hold-order' && pendingCount > 0 ? (
                   <SidebarMenuBadge>{pendingCount}</SidebarMenuBadge>
-                ) : null}
+                ) : null} */}
               </SidebarMenuItem>
             ))}
           </SidebarMenu>

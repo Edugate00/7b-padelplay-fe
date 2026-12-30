@@ -74,7 +74,13 @@ export const paymentApi = {
     })
     return data.data[0]?.paymentStatus?.trim() === 'ZPD' ? 'settlement' : 'pending'
   },
+
+  holdOrder: async (salesDocument: string): Promise<void> => {
+    await apiClient.post('/sales-order/payment/hold', { bookingID: salesDocument })
+  },
 }
+
+
 
 
 export const menuApi = {

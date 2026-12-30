@@ -19,12 +19,12 @@ import { formatDuration, formatRupiah } from '@/lib/format'
 import { removeHeldOrder, useHeldOrders } from '@/lib/held-orders'
 import type { HeldOrder } from '@/types/salesOrder'
 
-export const Route = createFileRoute('/_app/hold-order')({
-  head: () => ({ meta: [{ title: 'Hold Orders · 7B Coffee POS' }] }),
-  component: HoldOrderPage,
+export const Route = createFileRoute('/_app/continue-payment')({
+  head: () => ({ meta: [{ title: 'Continue Payment · 7B Coffee POS' }] }),
+  component: ContinuePayment,
 })
 
-function HoldOrderPage() {
+function ContinuePayment() {
   const orders = useHeldOrders()
   const navigate = useNavigate()
 

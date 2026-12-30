@@ -12,7 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppHoldOrderRouteImport } from './routes/_app/hold-order'
+import { Route as AppContinuePaymentRouteImport } from './routes/_app/continue-payment'
+import { Route as AppOpenBillsRouteImport } from './routes/_app/open-bills'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTableOrdersRouteImport } from './routes/_app/table-orders'
 import { Route as AppTransactionHistoryRouteImport } from './routes/_app/transaction-history'
@@ -31,9 +32,14 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppHoldOrderRoute = AppHoldOrderRouteImport.update({
-  id: '/hold-order',
-  path: '/hold-order',
+const AppContinuePaymentRoute = AppContinuePaymentRouteImport.update({
+  id: '/continue-payment',
+  path: '/continue-payment',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOpenBillsRoute = AppOpenBillsRouteImport.update({
+  id: '/open-bills',
+  path: '/open-bills',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -55,14 +61,16 @@ const AppTransactionHistoryRoute = AppTransactionHistoryRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
-  '/hold-order': typeof AppHoldOrderRoute
+  '/continue-payment': typeof AppContinuePaymentRoute
+  '/open-bills': typeof AppOpenBillsRoute
   '/settings': typeof AppSettingsRoute
   '/table-orders': typeof AppTableOrdersRoute
   '/transaction-history': typeof AppTransactionHistoryRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
-  '/hold-order': typeof AppHoldOrderRoute
+  '/continue-payment': typeof AppContinuePaymentRoute
+  '/open-bills': typeof AppOpenBillsRoute
   '/settings': typeof AppSettingsRoute
   '/table-orders': typeof AppTableOrdersRoute
   '/transaction-history': typeof AppTransactionHistoryRoute
@@ -72,7 +80,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
-  '/_app/hold-order': typeof AppHoldOrderRoute
+  '/_app/continue-payment': typeof AppContinuePaymentRoute
+  '/_app/open-bills': typeof AppOpenBillsRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/table-orders': typeof AppTableOrdersRoute
   '/_app/transaction-history': typeof AppTransactionHistoryRoute
@@ -83,14 +92,16 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
-    | '/hold-order'
+    | '/continue-payment'
+    | '/open-bills'
     | '/settings'
     | '/table-orders'
     | '/transaction-history'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
-    | '/hold-order'
+    | '/continue-payment'
+    | '/open-bills'
     | '/settings'
     | '/table-orders'
     | '/transaction-history'
@@ -99,7 +110,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/login'
-    | '/_app/hold-order'
+    | '/_app/continue-payment'
+    | '/_app/open-bills'
     | '/_app/settings'
     | '/_app/table-orders'
     | '/_app/transaction-history'
@@ -134,11 +146,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/hold-order': {
-      id: '/_app/hold-order'
-      path: '/hold-order'
-      fullPath: '/hold-order'
-      preLoaderRoute: typeof AppHoldOrderRouteImport
+    '/_app/continue-payment': {
+      id: '/_app/continue-payment'
+      path: '/continue-payment'
+      fullPath: '/continue-payment'
+      preLoaderRoute: typeof AppContinuePaymentRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/open-bills': {
+      id: '/_app/open-bills'
+      path: '/open-bills'
+      fullPath: '/open-bills'
+      preLoaderRoute: typeof AppOpenBillsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -166,7 +185,8 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
-  AppHoldOrderRoute: typeof AppHoldOrderRoute
+  AppContinuePaymentRoute: typeof AppContinuePaymentRoute
+  AppOpenBillsRoute: typeof AppOpenBillsRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTableOrdersRoute: typeof AppTableOrdersRoute
   AppTransactionHistoryRoute: typeof AppTransactionHistoryRoute
@@ -174,7 +194,8 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppHoldOrderRoute: AppHoldOrderRoute,
+  AppContinuePaymentRoute: AppContinuePaymentRoute,
+  AppOpenBillsRoute: AppOpenBillsRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTableOrdersRoute: AppTableOrdersRoute,
   AppTransactionHistoryRoute: AppTransactionHistoryRoute,

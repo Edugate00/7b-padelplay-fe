@@ -24,6 +24,7 @@ import {
 import type { HeldOrder } from '@/types/salesOrder'
 import { toast } from 'sonner'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../ui/alert-dialog'
+import { paymentApi, salesOrderApi } from '#/hooks/api'
 
 export function PosTerminal() {
   const { products, categories, isLoading } = useMenu()
@@ -344,6 +345,13 @@ export function PosTerminal() {
     const created = await ensureSalesOrder('hold')
     if (!created) return
 
+    try {
+      await paymentApi.holdOrder(created.salesDocument)
+    } catch (error) {
+      toast.error('Failed to hold order', { description: getApiErrorMessage(error) })
+      return
+    }
+
     // Tanpa modal: label tujuan diambil dari data order yang sudah diisi.
     const destination =
       customerName.trim() ||
@@ -385,7 +393,7 @@ export function PosTerminal() {
     setHoldFeedback(
       `SO ${created.salesDocument} (${order.orderNumber}) saved to Pending Payment.`,
     )
-    toast.success(`SO ${created.salesDocument} saved to Pending Payment`)
+    toast.success(`SO ${created.salesDocument} saved to open-bills`)
   }, [
     cartItems,
     createOrder.reset,
